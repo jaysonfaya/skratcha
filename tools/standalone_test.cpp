@@ -43,7 +43,7 @@ static void run(double s) { for (int i = 0, n = (int)(s * 44100 / 128); i < n; +
 static double rms(double s) { const size_t n = (size_t)(s * 44100); double e = 0; for (size_t i = OUT.size() - n; i < OUT.size(); ++i) e += OUT[i] * OUT[i]; return std::sqrt(e / n); }
 static double freq(double s) { const size_t n = (size_t)(s * 44100); int z = 0; for (size_t i = OUT.size() - n + 1; i < OUT.size(); ++i) if (OUT[i - 1] < 0 && OUT[i] >= 0) ++z; return z / s; }
 static std::string num(double v, const char* f = "%.4f") { char x[64]; snprintf(x, sizeof(x), f, v); return x; }
-static void finger(int n) { if (const char* p = getenv("SKR_TOUCH_FAKE")) { FILE* f = fopen(p, "w"); if (f) { fprintf(f, "%d\n", n); fclose(f); } } }
+static void finger(int n) { if (const char* p = getenv("SKR_TOUCH_FAKE")) if (strcmp(p, "none")) { FILE* f = fopen(p, "w"); if (f) { fprintf(f, "%d\n", n); fclose(f); } } }
 
 static void open(const char* so)
 {
