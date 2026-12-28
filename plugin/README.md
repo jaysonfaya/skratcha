@@ -10,7 +10,7 @@ SKRATCHA hat zwei Decks mit je acht Sample-Slots und einen Battle-Crossfader. Ge
    - MPC OS 3.10.1 oder neuer.
    - Preferences → Enhancements (Beta) → **Enable Enhancements** und **External Plugin Support** einschalten.
 3. Einen Plugin-Track anlegen und SKRATCHA (JJ DA PLUG) wählen.
-4. Den Touch Strip auf **PITCH BEND** stellen (SHIFT + Touch Strip).
+4. Entweder mit dem Finger direkt auf der **Platte am Bildschirm** scratchen, oder die Taste **TOUCH STRIP** halten und **PITCH BEND** antippen.
 
 **Zurück:** Die Ordner wieder löschen. Am System wird nichts verändert.
 
@@ -120,25 +120,36 @@ Dafür gibt es das zweite Plugin **SKRATCHA FEED**. Es kommt als Insert auf die 
 - **Latenz:** Während LIVE kommt die Spur etwa 14 ms später, bei 128er-Audioblöcken. Bei größeren Blöcken der MPC ist es entsprechend mehr.
 - **Master:** FEED geht auch auf den Master. SKRATCHA schickt das live gescratchte Deck dann nur über den FEED zurück, nicht zusätzlich über die eigene Spur. So entsteht keine Rückkopplung.
 
+## Ohne Controller scratchen (neu in 3.0)
+- **Touchscreen:** Finger auf die Platte = sie steht, solange du hältst. Bewegen = scratchen. Loslassen = sie läuft weiter (Setup: After Scratch). SKRATCHA liest dafür nur mit, ob noch ein Finger auf dem Bildschirm liegt. Kann es das nicht lesen, lässt es nach 0,45 s ohne Bewegung los.
+- **Touch Strip** (Taste TOUCH STRIP halten, Modus antippen):
+  - **PITCH BEND** (am besten): hält, bis der Strip in die Mitte zurückspringt. Fehlt die Mitte dreimal, lässt SKRATCHA von selbst nach 0,12 s los.
+  - **NOTES:** Root Note 12 (C-1), 12 Noten. Noten unter 36 gelten als Strip (vorher lösten sie Pads aus). Hält, solange die Note liegt.
+  - **NOTE STRUM:** Pad 1-8 halten und über den Strip streichen. Die MPC sendet in diesem Modus nur, solange Pads gehalten werden. Die Platte bewegt sich pro Note einen Schritt. Am saubersten mit HILFE > Strip Input = NOTE STRUM; dann wählen Pad 1-8 keine Samples mehr, Pad 9-16 bleiben.
+  - **MOD WHEEL / Q-LINK:** geht, kann aber nicht festhalten (die MPC meldet kein Loslassen).
+- **SC6000M-Regeln gelten nur, wenn wirklich einer da ist.** Vorher blockierte ein Projekt, das mit Controller = SC6000M oder laufendem Test gespeichert war, ohne das Gerät Pads, Strip und Platte. Tests und Suchen gehen beim Laden immer aus.
+- **Reiter HILFE** (statt Reiter SC6000M): SCRATCHEN (Anleitung, Anzeige was ankommt, Touch-Richtung, Strip-Eingang), SC6000M (Verbindung, Motor/Hand, TEMPO MESSEN, STRICH = OBEN, MOTOR SUCHEN, BEFEHLE SUCHEN), MIDI-HELFER (Test-Assistent, Monitor, andere Controller lernen).
+- **Status-Datei** für die Fehlersuche: `SKRATCHA MIDI LOG/STATUS.txt` im Plugin-Ordner.
+
 ## SC6000M / MIDI-Controller (neu in 2.5)
-- **Reiter SC6000M:** Test-Assistent mit 12 Schritten und ein MIDI-Monitor, der zeigt, was gerade ankommt. Alles wird in einem Protokoll gespeichert: `SKRATCHA MIDI LOG/MIDI <Datum>.txt` im Plugin-Ordner.
+- **HILFE > SC6000M:** Test-Assistent mit 12 Schritten und ein MIDI-Monitor, der zeigt, was gerade ankommt. Alles wird in einem Protokoll gespeichert: `SKRATCHA MIDI LOG/MIDI <Datum>.txt` im Plugin-Ordner.
 - **Teller erkennen:** Bei Schritt 2 (Motor läuft 10 s auf 33 U/min) findet SKRATCHA die Teller-Meldung selbst. Erkannt werden relative CCs (64 ± oder Zweierkomplement), absolute 7- und 14-Bit-CCs und Pitch Bend. SKRATCHA misst auch, wie viele Schritte eine Umdrehung hat. Ohne Motor geht es über Schritt 7 (genau 1 Umdrehung von Hand).
 - **TELLER FOLGT:** Das aktive Deck folgt dem echten Teller. 1 Umdrehung bei 33 1/3 (oder 45) entspricht der normalen Geschwindigkeit, egal welcher Plattenspieler im Plugin gewählt ist. Steht der Teller still, steht die Platte. Der zweite Layer (nächster MIDI-Kanal) schaltet auf Deck B.
 - Solange der Test läuft, steuern MIDI-Daten nichts in SKRATCHA. Bei TELLER FOLGT lösen alle Meldungen, die der Controller beim Test geschickt hat, keine Pads aus.
-- **Neu in 2.6: Controller = SC6000M** (unten links im Reiter SC6000M). Das feste Profil stammt aus deinem Protokoll vom 18.11.:
+- **Neu in 2.6: Controller = SC6000M** (unten links im HILFE > SC6000M). Das feste Profil stammt aus deinem Protokoll vom 18.11.:
   - **Teller:** Bewegung über CC55/CC54 (14 Bit mit Vorzeichen, etwa 1000 Meldungen pro Sekunde). 3600 Schritte pro Umdrehung laut Denon. Beim Motorlauf vorwärts zählt der Teller rückwärts. Das ist eingerechnet, mit TELLER-RICHTUNG lässt es sich umdrehen. Mit diesem Profil folgt das Deck dem Teller immer.
   - **Pitch-Fader:** CC8/CC40 → Pitch des Decks (oben = minus, wie bei Denon). Er wirkt auch auf den mitlaufenden Teller.
   - **Tasten:** PLAY (Note 1) = Start/Stop, CUE (Note 2) = zurück an den Anfang der Platte, Pads 1–8 (Noten 32–39) = die 8 Platten des Decks.
   - **Layer:** Layer A = Kanal 1 = Deck A, Layer B = Kanal 2 = Deck B.
   - Den Pitch-Bend-Strom des SC6000M schluckt SKRATCHA nur, solange der Teller läuft. Der Touch Strip der MPC funktioniert also weiter.
   - Alle anderen SC6000M-Tasten tun noch nichts.
-- **Neu in 2.7: Platter Mode HAND / MOTOR** (Reiter SC6000M, neben TELLER FOLGT). Im Computer-Modus dreht der Motor des SC6000M nicht – der Teller ist dann wie ein grosses Jogwheel.
+- **Neu in 2.7: Platter Mode HAND / MOTOR** (HILFE > SC6000M, neben TELLER FOLGT). Im Computer-Modus dreht der Motor des SC6000M nicht – der Teller ist dann wie ein grosses Jogwheel.
   - **HAND (Standard):** Der SKRATCHA-Motor spielt die Platte. PLAY am SC6000M startet und stoppt. Sobald du den Teller drehst, ist das deine Hand auf der Platte (Scratch, Backspin, Abbremsen). Lässt du los, läuft die Platte mit dem Plugin-Motor weiter (wie „After Scratch = RUN ON“). Der Pitch-Fader des SC6000M stellt das Pitch des Decks.
   - **MOTOR:** Nur wenn der Teller wirklich vom Motor gedreht wird. Dann ist der Teller die Platte selbst; steht er, steht die Platte.
-- **Neu in 2.7.1: MOTOR SUCHEN** (Reiter SC6000M, links unten). Sucht automatisch den Befehl, mit dem der SC6000M-Motor im Computer-Modus anläuft: SKRATCHA schickt nacheinander alle Noten und CCs über die MIDI-Verbindung der MPC an den SC6000M und misst, ob der Teller danach dreht. Dauer ca. 9 Minuten, Fortschritt in der gelben Teller-Zeile. Protokoll: `/tmp/sc-motor.log` und `SKRATCHA MIDI LOG/MOTOR-SUCHE.txt`. Abbrechen: Schalter wieder aus.
+- **Neu in 2.7.1: MOTOR SUCHEN** (HILFE > SC6000M, links unten). Sucht automatisch den Befehl, mit dem der SC6000M-Motor im Computer-Modus anläuft: SKRATCHA schickt nacheinander alle Noten und CCs über die MIDI-Verbindung der MPC an den SC6000M und misst, ob der Teller danach dreht. Dauer ca. 9 Minuten, Fortschritt in der gelben Teller-Zeile. Protokoll: `/tmp/sc-motor.log` und `SKRATCHA MIDI LOG/MOTOR-SUCHE.txt`. Abbrechen: Schalter wieder aus.
 - **Neu in 2.8: Echter SC6000M-Motor.** Controller = SC6000M und Platter Mode = MOTOR: PLAY am SC6000M (oder PLAY im Plugin) startet den echten Teller-Motor, nochmal PLAY hält ihn an. Der drehende Teller ist die Platte – anfassen, bremsen, scratchen wie auf einem Plattenspieler. Gefunden mit MOTOR SUCHEN / STOP SUCHEN: Start = CC 65 (127), Stop = CC 66 (127, dann 0). SKRATCHA sendet über einen eigenen ALSA-Sequencer-Anschluss direkt an den SC6000M; beim Schliessen des Plugins wird der Motor gestoppt. Layer B = MIDI-Kanal 2 (noch ungetestet).
 - **Neu in 2.9: Einstecken und loslegen.**
-  - **AUTO** (Reiter SC6000M, Standard an): Sobald ein SC6000M per USB an der MPC hängt, nimmt SKRATCHA ihn sofort: Profil SC6000M, Teller folgt, Platter Mode MOTOR, Richtung NORMAL. Ohne Controller läuft alles wie immer über Touch Strip und Pads. SKRATCHA liest den SC6000M über einen eigenen Sequencer-Anschluss - die MIDI-Eingangs-Einstellung der Spur ist dafür egal.
+  - **AUTO** (HILFE > SC6000M, Standard an): Sobald ein SC6000M per USB an der MPC hängt, nimmt SKRATCHA ihn sofort: Profil SC6000M, Teller folgt, Platter Mode MOTOR, Richtung NORMAL. Ohne Controller läuft alles wie immer über Touch Strip und Pads. SKRATCHA liest den SC6000M über einen eigenen Sequencer-Anschluss - die MIDI-Eingangs-Einstellung der Spur ist dafür egal.
   - **Richtung und Tempo:** Vorwärts am Teller = Platte spielt vorwärts (2.8 lief rückwärts). Beim Motorstart misst SKRATCHA die echte Tellergeschwindigkeit: frei laufender Teller = Sample in exakt seinem Originaltempo. Gelbe Zeile: `MOTOR GEMESSEN: 33.3 U/MIN = ORIGINALTEMPO`.
   - **Tasten (Denon-PRIME-Belegung):** PLAY (SHIFT+PLAY = sofort stopp) · CUE (SHIFT+CUE = Cue setzen) · BEAT JUMP ±1 s · TRACK SKIP = Platte 1-8 zurück/vor (SHIFT = Turntable-Ära) · CENSOR = Rückwärts an/aus · LOOP IN/OUT/Knopf = Loop · Loop-Knopf drehen = Deck-Lautstärke · Select drehen = Ära, drücken = Layout · VINYL/MOTOR = HAND/MOTOR · SYNC = CUT (halten) · MASTER = HOLD · KEY LOCK = Pitch-Bereich 8/16/50 % · SLIP · PITCH BEND -/+ (halten) · SHIFT.
   - **Pad-Modi:** HOT CUE = die 8 Platten · SLICER = springt auf 1/8 der Platte · ROLL = springt, beim Loslassen zurück, wo die Platte wäre · LOOP = 8 Merkpunkte (leeres Pad speichert, volles springt, SHIFT+Pad löscht) · SHIFT+Pad 1-8 = Ära.
@@ -149,7 +160,7 @@ Dafür gibt es das zweite Plugin **SKRATCHA FEED**. Es kommt als Insert auf die 
   - **Neue Platten-Optik:** Rillen mit Musik-Struktur, Lichtkreuz, edles Label mit Prägung und Goldfolie (JF-Logo ohne Schriftzug), neue INFO-Platte.
 - **Neu in 2.9.1:**
   - **Sauberer Klang im Modus MOTOR:** Läuft der Teller frei (niemand fasst ihn an), spielt SKRATCHAs eigener Motor die Platte - exakt im Originaltempo, ohne Artefakte. Sobald die Hand den Teller bremst, schiebt oder scratcht, übernimmt der Teller. Die Teller-Daten bekommen ihre echten Zeitstempel und werden gleichmässig über jeden Audio-Block verteilt (vorher kamen sie gebündelt -> ruckelig).
-  - **Bild = Teller:** Die Platte im Bild folgt direkt dem Zählwerk des SC6000M-Tellers. **STRICH = OBEN** (Reiter SC6000M rechts unten): Strich am Teller nach oben drehen, tippen - ab dann steht das Label genau dann aufrecht, wenn der Strich oben ist (wird im Projekt gespeichert).
+  - **Bild = Teller:** Die Platte im Bild folgt direkt dem Zählwerk des SC6000M-Tellers. **STRICH = OBEN** (HILFE > SC6000M rechts unten): Strich am Teller nach oben drehen, tippen - ab dann steht das Label genau dann aufrecht, wenn der Strich oben ist (wird im Projekt gespeichert).
 - **Neu in 2.9.2:**
   - **Schneller und direkter:** Die Hand am SC6000M-Teller wird nach wenigen Millisekunden erkannt (geglättete Tellergeschwindigkeit pro Frame statt 25-ms-Fenster; rückwärts = sofort). Die Platte folgt dem Teller ohne Federverzögerung (1,2 ms statt der Touch-Strip-Glättung).
   - **Label feiner:** 96 Positionen pro Umdrehung (vorher 48), ohne leeres Bild beim Wechsel.
@@ -190,11 +201,11 @@ Ob die MPC diese Bilder auch bei externen VST-Plugins anzeigt, ist noch nicht be
   - Browser: Die Zeilen sind gleich gebaut wie der Schieber, der auf der MPC funktioniert. Wischen schiebt die Liste; Doppeltipp und der Zeilen-Pfeil öffnen bzw. laden.
   - LIVE: Ein Ring im geteilten Speicher, aus dem SKRATCHA laufend die Mip-Stufen baut. Am PC mit beiden Plugins getestet: Pegel gleich, keine Knackser, Scratch und Zurückspringen funktionieren, die Latenz liegt bei 13,9 ms, REC und GRAB liefern WAVs der richtigen Länge.
 - **Neu in 2.3 – Timing:**
-  - **Loslassen = AUTO** (neuer Standard). Die Platte läuft weiter, sobald der Strip in die Mitte springt **oder** dein Finger 55 ms lang keine Bewegung mehr meldet. Vorher wartete das Plugin bis zu 1 s, weil der MPC-Strip beim Loslassen nicht immer die Mitte sendet.
+  - **Loslassen = AUTO** (neuer Standard). Die Platte läuft weiter, sobald der Strip in die Mitte springt (bis 2.9.2 auch nach 55 ms ohne Bewegung). Vorher wartete das Plugin bis zu 1 s, weil der MPC-Strip beim Loslassen nicht immer die Mitte sendet.
   - Am PC gemessen: Vom Loslassen bis zum vollen Tempo dauert es jetzt etwa 55 ms, ohne Mitte-Signal etwa 100 ms. In 2.2 war es bis zu 1 s.
   - **Start 300 ms, Bremse 400 ms** (vorher 700 / 900). Das entspricht einem schnellen Battle-Plattenspieler. In SETUP lässt sich beides wie bisher ändern.
   - **Catch 15 ms, Smooth 1,6 ms, Gleiten höchstens 6 ms.** Die Platte hängt damit enger an deiner Hand. Die Tonhöhe folgt weiterhin auf wenige Cent genau.
-  - **Wichtig:** Ein Finger, der still auf dem Strip liegt, gilt bei AUTO als losgelassen, denn der Strip meldet dann nichts. Zum Festhalten der Platte nimmst du das Pad **HOLD**.
+  - Seit 3.0 hält ein still liegender Finger die Platte fest, auf dem Bildschirm und auf dem Strip (PITCH BEND, NOTES).
   - Wer das alte Verhalten will, stellt in SETUP **Loslassen** auf CENTER oder TIMEOUT.
 - **Hand:**
   - Eingaben kommen über Pitch Bend (14 Bit, sample-genau), Mod Wheel, Q-Link (SCRATCH), die Platte auf dem Bildschirm oder Pad HOLD.

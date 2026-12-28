@@ -345,11 +345,22 @@ def main():
                                                  "handleName": "Data", "gestureBehaviour": "Instant"}, bounds(0, 0, w, h))])
 
     keys = {}
+    big_keys = [False]
 
     def key(name, w, h, label, led=True, style="dark"):
         k_ = "%s_%dx%d" % (name, w, h)
         if k_ not in keys:
-            on = M.draw_key(w, h, label, True, led, None, style); off = M.draw_key(w, h, label, False, led, None, style)
+            if big_keys[0]:                     # HELP page: larger lettering
+                pair = []
+                for on_ in (True, False):
+                    im = M.draw_key(w, h, "", on_, led, None, style).resize((w * 3, h * 3), Image.LANCZOS)
+                    sz = 21
+                    while sz > 13 and font(F_BOLD, sz * 3).getlength(label) > (w - 26) * 3: sz -= 1
+                    ImageDraw.Draw(im).text((w * 1.5, (h / 2 + 2) * 3), label, font=font(F_BOLD, sz * 3), fill=(24, 25, 28, 255) if style == "silver" else (238, 239, 242, 255), anchor="mm")
+                    pair.append(im.resize((w, h), Image.LANCZOS))
+                on, off = pair
+            else:
+                on = M.draw_key(w, h, label, True, led, None, style); off = M.draw_key(w, h, label, False, led, None, style)
             keys[k_] = (save(on, "sk_key_%s_on.png" % k_), save(off, "sk_key_%s_off.png" % k_), on, off)
         return keys[k_]
 
@@ -511,8 +522,18 @@ def main():
 
     # ================= render the ten eras =================
     print("rendering 10 turntables ...", flush=True)
-    with Pool(int(os.environ.get("SKR_JOBS", "3"))) as pool:
-        R = pool.map(render_design, range(NSTY))
+    # SKR_CACHE=<dir>: keep the rendered turntables (they take ~20 min), so page changes rebuild in a minute
+    cache_ = os.environ.get("SKR_CACHE", "")
+    cfile_ = os.path.join(cache_, "decks_%s.pkl" % os.environ.get("SKR_LANG", "de")) if cache_ else ""
+    if cfile_ and os.path.exists(cfile_):
+        import pickle
+        R = pickle.load(open(cfile_, "rb"))
+    else:
+        with Pool(int(os.environ.get("SKR_JOBS", "3"))) as pool:
+            R = pool.map(render_design, range(NSTY))
+        if cfile_:
+            import pickle
+            pickle.dump(R, open(cfile_, "wb"))
     ref = R[5]
     strobe_frames, (srx, sry, srw, srh) = ref["strobe"], ref["strobe_rect"]
     arm, (ax, ay, aw, ah) = ref["arm"], ref["arm_rect"]
@@ -553,8 +574,12 @@ def main():
         deck.image("badge%d" % d, badge[d], 116, 20, 96, 44); cond(deck, L0, deck_is(d))
     for p_ in prevs: p_.alpha_composite(Image.open(os.path.join(OUT, badge[0])), (116, 20))
     jrx, jry, jrw, jrh = _region_rect(CX, CY, R_REC, Z_MAT)
-    jdef = define("skJog", [act("Mouse Down", "Q-Link")], [comp("Jog", "Knob", filmstrip(CLEAR, 2, "AbsoluteRotaryKnob"), bounds(0, 0, jrw, jrh))])
-    deck.place(jdef, P["Platter"], jrx, jry, jrw, jrh, name="jog"); cond(deck, L0)
+    # 3.0: the record is an XY field (finger position), not a knob: the plugin turns it into the record's angle
+    puck_fn = save(Image.new("RGBA", (8, 8), (0, 0, 0, 0)), "sk_touch_puck.png")
+    def touch_field(key_, w, h):
+        return define(key_, [], [comp("Touch", "XYPad", {"version": 1, "xPositionHandle": "Data", "yPositionHandle": "DataY", "image": puck_fn}, bounds(0, 0, w, h))])
+    touch_y = [{"key": "DataY", "value": "Parameter %d" % P["Touch Y"]}]
+    deck.place(touch_field("skTouch", jrw, jrh), P["Touch X"], jrx, jry, jrw, jrh, extra_map=touch_y, name="touch"); cond(deck, L0)
     deck.place(hidden(72, 72), P["Look Tap"], 20, 18, 72, 72, name="look0"); cond(deck, L0)
     toggle(deck, prevs, "Start/Stop", "start", "START·STOP", 16, 548, 132, 58, "silver", (L0,))
     segments(deck, prevs, "Speed", ["33", "45"], 520, 556, 66, 52, gap=6, style="silver", conds=(L0,))
@@ -669,8 +694,7 @@ def main():
         deck.image("glow%d" % d, glow_fn, ox, 0, dw, dh); cond(deck, L1, deck_is(d))
         if d == 0: prevB.alpha_composite(glow, (ox, 0))
         jw, jh = int(jr[2] * sc), int(jr[3] * sc)
-        jd2 = define("skJogS", [act("Mouse Down", "Q-Link")], [comp("Jog", "Knob", filmstrip(CLEAR, 2, "AbsoluteRotaryKnob"), bounds(0, 0, jw, jh))])
-        deck.place(jd2, P["Platter"], ox + int(jr[0] * sc), int(jr[1] * sc), jw, jh, name="jogS%d" % d); cond(deck, L1, deck_is(d))
+        deck.place(touch_field("skTouchS", jw, jh), P["Touch X"], ox + int(jr[0] * sc), int(jr[1] * sc), jw, jh, extra_map=touch_y, name="touchS%d" % d); cond(deck, L1, deck_is(d))
         deck.place(hidden(48, 48), P["Look Tap"], ox + 10, 10, 48, 48, name="look1%d" % d); cond(deck, L1, deck_is(d))
         toggle(deck, prevB, "%s Start/Stop" % Ln, "startS", "START", ox + 10, 329, 80, 35, "silver", (L1,))
         segments(deck, prevB, "%s Speed" % Ln, ["33", "45"], ox + 312, 333, 40, 31, gap=4, style="silver", conds=(L1,))
@@ -851,48 +875,98 @@ def main():
     ld2.text((960, 258), "FEED 1: OK  48 KHZ  ERSETZT", font=font(F_TIT, 18), fill=AMBER, anchor="mm")
     lvpv.convert("RGB").save(os.path.join(PREV, "preview_live.png"))
 
-    # ================= SC6000M: MIDI monitor, guided test, platter follow =================
-    def sc_items(S):
-        f13 = font(F_SEMI, 13 * S)
-        return [(40 * S, 40 * S, "TEST-ASSISTENT  (DENON SC6000M ODER ANDERER MIDI-CONTROLLER)", f13, "la", S),
-                (680 * S, 40 * S, "MIDI-MONITOR  (WAS GERADE ANKOMMT)", f13, "la", S),
-                (680 * S, 428 * S, "TELLER: MOTOR = ECHTER SC6000M-MOTOR (PLAY)  /  HAND = OHNE MOTOR", f13, "la", S),
-                (680 * S, 552 * S, "STRICH AM SC6000M-TELLER NACH OBEN", font(F_MED, 12 * S), "la", 0),
-                (680 * S, 570 * S, "DREHEN, DANN RECHTS TIPPEN", font(F_MED, 12 * S), "la", 0),
-                (40 * S, 604 * S, "PROTOKOLL: PLUGIN-ORDNER / SKRATCHA MIDI LOG", font(F_MED, 11 * S), "la", 0)]
-    sc_bg = V.flat_bg([((14, 14, 626, 614), ""), ((640, 14, 1266, 412), ""), ((640, 418, 1266, 614), "")],
-                      [(30, 60, 610, 250), (660, 60, 1246, 360)], sc_items)
-    sct = Tab("SC6000M", save(sc_bg, "sk_bg_sc.png"))
-    scpv = sc_bg.copy()
-    sct.place(def_text("skScT1", 560, 50, 24, "ffffffff", "horizontallyCentred verticallyCentred"), P["Test Line 1"], 40, 74, 560, 50, name="t1")
-    sct.place(def_text("skScT2", 560, 50, 24, "ffffffff", "horizontallyCentred verticallyCentred"), P["Test Line 2"], 40, 128, 560, 50, name="t2")
-    sct.place(def_text("skScT3", 560, 44, 20, "ffffb52e", "horizontallyCentred verticallyCentred"), P["Test Line 3"], 40, 192, 560, 44, name="t3")
-    toggle(sct, scpv, "Midi Monitor", "midimon", "TEST STARTEN", 40, 270, 560, 76, "silver")
-    toggle(sct, scpv, "Midi Prev", "midiprev", "< ZURUECK", 40, 366, 200, 120, "dark", momentary=True)
-    toggle(sct, scpv, "Midi Next", "midinext", "WEITER >", 256, 366, 344, 120, "silver", momentary=True)
-    sct.place(def_text("skScFile", 270, 40, 13, "ffd8dade", "horizontallyCentred verticallyCentred"), P["Midi File"], 40, 494, 270, 40, name="file")
-    toggle(sct, scpv, "Motor Scan", "motorscan", "MOTOR SUCHEN", 320, 494, 136, 40, "silver")
-    toggle(sct, scpv, "Stop Scan", "stopscan", "BEFEHLE SUCHEN", 464, 494, 136, 40, "silver")
-    toggle(sct, scpv, "Controller Auto", "ctrlauto", "AUTO", 40, 540, 84, 48, "dark", on_prev=True)
-    segments(sct, scpv, "Controller", ["LERNEN", "SC6000M"], 130, 540, 92, 48, gap=6)
-    segments(sct, scpv, "Platter Dir", ["NORMAL", "UMGEKEHRT"], 330, 540, 132, 48, gap=6)
-    for i in range(8):
-        sct.place(def_text("skScLine", 570, 34, 17, "ffe8e9ec"), P["Midi Line %d" % (i + 1)], 672, 66 + i * 36, 570, 34, name="ml%d" % i)
-    sct.place(def_text("skScStat", 570, 34, 16, "ffffb52e"), P["Midi Stats"], 672, 368, 570, 34, name="stat")
-    toggle(sct, scpv, "Platter Follow", "platfollow", "TELLER FOLGT", 660, 446, 184, 76, "silver")
-    segments(sct, scpv, "Platter Mode", ["HAND", "MOTOR"], 856, 446, 110, 76, gap=6)
-    toggle(sct, scpv, "Platter Align", "platalign", "STRICH = OBEN", 956, 540, 208, 48, "silver")
-    segments(sct, scpv, "Platter RPM", ["33 1/3", "45"], 1086, 446, 78, 76, gap=4)
-    sct.place(def_text("skScPInfo", 586, 34, 17, "ffffb52e"), P["Platter Info"], 660, 532, 586, 34, name="pinfo")
-    sct.place(def_text("skScPSpeed", 586, 34, 17, "ffd8dade"), P["Platter Speed"], 660, 568, 586, 34, name="pspeed")
-    sd = ImageDraw.Draw(scpv)
-    sd.text((320, 99), "2  MOTOR-TASTE EIN (33 U/MIN)", font=font(F_TIT, 24), fill=(255, 255, 255), anchor="mm")
-    sd.text((320, 153), "TELLER 10 S FREI LAUFEN LASSEN", font=font(F_TIT, 24), fill=(255, 255, 255), anchor="mm")
-    sd.text((320, 214), "NOCH 6 S, DANN WEITER", font=font(F_TIT, 20), fill=AMBER, anchor="mm")
-    for i, ln in enumerate(["B0 1F 42  CH1  CC        31 =  66", "90 38 7F  CH1  NOTE ON   56 = 127", "B0 1F 42  CH1  CC        31 =  66"]):
-        sd.text((676, 83 + i * 36), ln, font=font(F_MED, 17), fill=(232, 233, 236), anchor="lm")
-    scpv.convert("RGB").save(os.path.join(PREV, "preview_sc6000m.png"))
+    # ================= HILFE: scratching without a controller / SC6000M + calibration / MIDI helper =================
+    help_ = Tab("HILFE", save(Image.new("RGB", (W, H), (14, 14, 15)), "sk_bg_black.png"))
+    def help_is(i):
+        return "IndexedEnabling/%d/3/Parameter %d" % (i, P["Help Page"])
+    pages = []
+    def help_page(i, panels, wells, items):
+        bg = V.flat_bg(panels, wells, items)
+        help_.image("help%d" % i, save(bg, "sk_bg_help%d.png" % i), 0, 0, W, H); cond(help_, help_is(i))
+        pages.append(bg.copy())
+        return pages[-1]
+    def htxt(key_, pname, x, y, w, h, size, col, i, just="horizontallyCentred verticallyCentred"):
+        help_.place(def_text(key_, w, h, size, col, just), P[pname], x, y, w, h, name=key_); cond(help_, help_is(i))
+    big, mid, sml = 23, 19, 17
+    big_keys[0] = True
 
+    # ---- page 1: scratching with the MPC alone ----
+    def h0(S):
+        fT, fB, fM = font(F_BOLD, big * S), font(F_BOLD, mid * S), font(F_MED, mid * S)
+        it = [(40 * S, 84 * S, "TOUCHSCREEN", fT, "la", S), (680 * S, 84 * S, "TOUCH STRIP", fT, "la", S)]
+        for k, (a_, b_) in enumerate([("FINGER AUF DIE PLATTE", "SIE STEHT, SOLANGE DU HAELTST"), ("FINGER BEWEGEN", "SCRATCHEN"), ("FINGER WEG", "SIE LAEUFT WEITER")]):
+            it += [(40 * S, (132 + k * 62) * S, a_, fB, "la", 0), (40 * S, (156 + k * 62) * S, b_, fM, "la", 0)]
+        it += [(40 * S, 470 * S, "PLATTE LAEUFT GEGEN DEN FINGER? DANN UMKEHREN:", font(F_MED, sml * S), "la", 0)]
+        it += [(680 * S, 122 * S, "TASTE  TOUCH STRIP  HALTEN, DANN MODUS ANTIPPEN:", fM, "la", 0)]
+        for k, (a_, b_) in enumerate([("PITCH BEND", "AM BESTEN: HAELT, BIS DU LOSLAESST"), ("NOTES", "ROOT NOTE 12 (C-1), 12 NOTEN: HAELT AUCH"),
+                                      ("NOTE STRUM", "PAD 1-8 HALTEN UND STREICHEN"), ("MOD WHEEL / Q-LINK", "GEHT, ABER OHNE FESTHALTEN")]):
+            it += [(680 * S, (160 + k * 54) * S, a_, fB, "la", 0), (680 * S, (183 + k * 54) * S, b_, fM, "la", 0)]
+        it += [(680 * S, 470 * S, "NOTE STRUM = PADS 1-8 SIND NUR NOCH ZUM STREICHEN DA", font(F_MED, sml * S), "la", 0)]
+        return it
+    hp0 = help_page(0, [((14, 66, 626, 614), ""), ((640, 66, 1266, 614), "")], [(36, 396, 604, 446), (676, 396, 1244, 446)], h0)
+    htxt("skHTouch", "Touch Info", 40, 398, 560, 46, 19, "ffffb52e", 0)
+    htxt("skHStrip", "Strip Info", 680, 398, 560, 46, 19, "ffffb52e", 0)
+    segments(help_, hp0, "Touch Dir", ["NORMAL", "UMGEKEHRT"], 40, 504, 276, 72, gap=8, conds=(help_is(0),))
+    segments(help_, hp0, "Strip Input", ["AUTO", "NOTE STRUM"], 680, 504, 276, 72, gap=8, conds=(help_is(0),))
+
+    # ---- page 2: SC6000M and its calibration ----
+    def h1(S):
+        fT, fB, fM = font(F_BOLD, big * S), font(F_BOLD, mid * S), font(F_MED, mid * S)
+        return [(40 * S, 84 * S, "SC6000M  (EINSTECKEN UND LOSLEGEN)", fT, "la", S),
+                (40 * S, 196 * S, "VERBINDUNG", fB, "la", 0),
+                (40 * S, 300 * S, "TELLER: MOTOR = ECHTER MOTOR, HAND = OHNE MOTOR", fB, "la", 0),
+                (40 * S, 404 * S, "TEMPO DES TELLERS", fB, "la", 0), (330 * S, 404 * S, "DREHRICHTUNG", fB, "la", 0),
+                (40 * S, 520 * S, "OHNE SC6000M MUSST DU HIER NICHTS EINSTELLEN.", fM, "la", 0),
+                (40 * S, 546 * S, "TOUCHSCREEN UND STRIP GEHEN IMMER.", fM, "la", 0),
+                (680 * S, 84 * S, "NEU KALIBRIEREN", fT, "la", S),
+                (680 * S, 196 * S, "1. TEMPO: TIPPEN, 3 SEKUNDEN NICHT BERUEHREN", fM, "la", 0),
+                (680 * S, 300 * S, "2. BILD: STRICH AM TELLER NACH OBEN, TIPPEN", fM, "la", 0),
+                (680 * S, 432 * S, "SUCHE FUER ANDERE GERAETE", fT, "la", S),
+                (680 * S, 464 * S, "DAUERT MINUTEN. NOCHMAL TIPPEN = STOPP", fM, "la", 0)]
+    hp1 = help_page(1, [((14, 66, 626, 614), ""), ((640, 66, 1266, 412), ""), ((640, 420, 1266, 614), "")], [(36, 124, 604, 174), (676, 124, 1244, 174)], h1)
+    htxt("skHSc", "Controller Info", 40, 126, 560, 46, 19, "ffffb52e", 1)
+    htxt("skHPlat", "Platter Info", 680, 126, 560, 46, 19, "ffffb52e", 1)
+    H1 = (help_is(1),)
+    toggle(help_, hp1, "Controller Auto", "ctrlauto", "SC6000M AUTOMATISCH", 40, 222, 560, 60, "dark", H1, on_prev=True)
+    segments(help_, hp1, "Platter Mode", ["HAND", "MOTOR"], 40, 328, 276, 60, gap=8, conds=H1, first_on=1)
+    segments(help_, hp1, "Platter RPM", ["33 1/3", "45"], 40, 432, 128, 60, gap=8, conds=H1)
+    segments(help_, hp1, "Platter Dir", ["NORMAL", "UMGEKEHRT"], 330, 432, 131, 60, gap=8, conds=H1)
+    toggle(help_, hp1, "Recalibrate", "recal", "TEMPO MESSEN", 680, 222, 560, 60, "silver", H1, momentary=True)
+    toggle(help_, hp1, "Platter Align", "platalign", "STRICH = OBEN", 680, 326, 560, 60, "silver", H1, momentary=True)
+    toggle(help_, hp1, "Motor Scan", "motorscan", "MOTOR SUCHEN", 680, 502, 276, 72, "dark", H1)
+    toggle(help_, hp1, "Stop Scan", "stopscan", "BEFEHLE SUCHEN", 964, 502, 276, 72, "dark", H1)
+
+    # ---- page 3: MIDI monitor, guided test, learn another controller ----
+    def h2(S):
+        fT, fM = font(F_BOLD, big * S), font(F_MED, sml * S)
+        return [(40 * S, 84 * S, "CONTROLLER-TEST UND LERNEN", fT, "la", S), (680 * S, 84 * S, "MIDI-MONITOR", fT, "la", S),
+                (40 * S, 588 * S, "PROTOKOLL: PLUGIN-ORDNER / SKRATCHA MIDI LOG", fM, "la", 0)]
+    hp2 = help_page(2, [((14, 66, 626, 614), ""), ((640, 66, 1266, 614), "")], [(30, 118, 610, 268), (660, 118, 1246, 446)], h2)
+    H2 = (help_is(2),)
+    htxt("skScT1", "Test Line 1", 40, 122, 560, 48, 23, "ffffffff", 2)
+    htxt("skScT2", "Test Line 2", 40, 170, 560, 48, 23, "ffffffff", 2)
+    htxt("skScT3", "Test Line 3", 40, 220, 560, 44, 19, "ffffb52e", 2)
+    toggle(help_, hp2, "Midi Monitor", "midimon", "TEST STARTEN", 40, 282, 560, 64, "silver", H2)
+    toggle(help_, hp2, "Midi Prev", "midiprev", "< ZURUECK", 40, 356, 200, 76, "dark", H2, momentary=True)
+    toggle(help_, hp2, "Midi Next", "midinext", "WEITER >", 256, 356, 344, 76, "silver", H2, momentary=True)
+    toggle(help_, hp2, "Platter Follow", "platfollow", "TELLER FOLGT", 40, 442, 200, 60, "silver", H2)
+    segments(help_, hp2, "Controller", ["LERNEN", "SC6000M"], 256, 442, 168, 60, gap=8, conds=H2)
+    htxt("skHPlat2", "Platter Info", 40, 510, 560, 32, 17, "ffffb52e", 2)
+    htxt("skScPSpeed", "Platter Speed", 40, 542, 560, 32, 17, "ffd8dade", 2)
+    for i in range(8):
+        help_.place(def_text("skScLine", 570, 34, 18, "ffe8e9ec"), P["Midi Line %d" % (i + 1)], 672, 126 + i * 38, 570, 34, name="ml%d" % i); cond(help_, help_is(2))
+    htxt("skScStat", "Midi Stats", 672, 462, 570, 40, 18, "ffffb52e", 2)
+    htxt("skScFile", "Midi File", 672, 510, 570, 40, 16, "ffd8dade", 2)
+    # the page keys stand above all pages
+    segments(help_, pages, "Help Page", ["SCRATCHEN", "SC6000M", "MIDI-HELFER"], 14, 8, 412, 50, gap=8, style="silver")
+    for i, (pg, lines) in enumerate(zip(pages, [[(320, 421, "TOUCH OK - KEIN FINGER"), (960, 421, "STRIP: PITCH BEND - LOSGELASSEN")],
+                                               [(320, 149, "SC6000M VERBUNDEN"), (960, 149, "MOTOR 33.3 U/MIN: TEMPO EXAKT")],
+                                               [(320, 242, "NOCH 6 S, DANN WEITER"), (957, 482, "MSG 1240  88/S")]])):
+        for x_, y_, t_ in lines:
+            ImageDraw.Draw(pg).text((x_, y_), t_, font=font(F_TIT, 19), fill=AMBER, anchor="mm")
+        pg.convert("RGB").save(os.path.join(PREV, "preview_help%d.png" % i))
+
+    big_keys[0] = False
     # ================= LERNEN =================
     def le_items(S):
         f13 = font(F_SEMI, 13 * S)
@@ -994,7 +1068,7 @@ def main():
     info_bg.convert("RGB").save(os.path.join(PREV, "preview_info.png"))
     V.icons(info_bg)
 
-    tabs = [deck, brow, livet, sct, lern, setup, info]
+    tabs = [deck, brow, livet, lern, setup, help_, info]
     tui = {"pageData": {
         "version": 1,
         "componentDefinitions": {"version": 1, "importFiles": [
@@ -1023,7 +1097,7 @@ def main():
     live_rows = [["Crossfader", "Strip Range", "Deck Volume", "Level"], ["Feed Source", "Live Release", "A Pitch", "B Pitch"]]
     ql = {"version": 4, "info": {"version": 1, "type": "CompleteDescription"},
           "Screen Mode Q-Links": {"version": 4, "map": [
-              {"Tab": i + 1, "SubTab": 1, "Bank Direction": "Row", "Q-Links": qmap(r_)} for i, r_ in enumerate([deck_rows, br_rows, live_rows, live_rows, le_rows, su_rows, info_rows])]},
+              {"Tab": i + 1, "SubTab": 1, "Bank Direction": "Row", "Q-Links": qmap(r_)} for i, r_ in enumerate([deck_rows, br_rows, live_rows, le_rows, su_rows, live_rows, info_rows])]},
           "Program Mode Q-Links": qmap(deck_rows)}
     json.dump(ql, open(os.path.join(OUT, "Q-Links.json"), "w"), indent=1)
 

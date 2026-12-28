@@ -42,6 +42,9 @@ jobs:
           grep -q "0 failures" feed_sim.txt
           g++ -O2 -std=c++17 -w -I sdk/framework -o live_test tools/live_test.cpp -ldl
           ./live_test "$SO" "$FSO" lt 0 | tail -3
+          python tools/test_tone.py sin1k.wav
+          g++ -O2 -std=c++17 -w -I sdk/framework -o standalone_test tools/standalone_test.cpp -ldl -lpthread
+          SKRATCHA_TEST_SLOT8=$PWD/sin1k.wav SKR_TOUCH_FAKE=$PWD/finger.txt ./standalone_test "$SO"
       - name: Package
         run: |
           python sdk/tools/package.py sdk/plugins/SKRATCHA --out dist

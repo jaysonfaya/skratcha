@@ -122,6 +122,8 @@ print("placed twice:", placed)
 for t in tui_de["pageData"]["tabs"]:
     if t["tabName"] == "LERNEN":
         t["tabName"] = "LERNEN / LEARN"
+    if t["tabName"] == "HILFE":
+        t["tabName"] = "HILFE / HELP"
 
 json.dump(tui_de, open(os.path.join(out_dir, "TUI.json"), "w"), indent=1)
 print("merged skin written:", out_dir)
