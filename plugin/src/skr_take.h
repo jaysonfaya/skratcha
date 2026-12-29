@@ -34,7 +34,7 @@ constexpr double kLag = kPlayDelay + 2.0 * kTau;   // a take plays this much lat
 
 inline bool isTakeNote(int n) { return n >= kHand && n <= kLast; }
 
-struct Out { uint64_t ns = 0; double sec = 0.0; float bpm = 120.0f; double ppq = -1.0; uint8_t b[3] = {0, 0, 0}; bool setup = false; };
+struct Out { uint64_t ns = 0; double sec = 0.0; float bpm = 120.0f; double ppq = -1.0; uint8_t b[3] = {0, 0, 0}; bool setup = false; int off = 0; };
 
 // audio thread -> sender thread
 class Ring

@@ -16,7 +16,9 @@
 #include <cstring>
 #include <string>
 
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+#include "skr_desktop_shm.h"
+#elif !defined(_WIN32)
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -26,10 +28,18 @@
 namespace skrfeed {
 
 constexpr uint32_t kMagic = 0x464b5253u;      // "SRKF"
+#if defined(SKR_DESKTOP)
+// desktop: larger rings for 96/192 kHz and blocks up to 8192 (only the desktop plugins share this layout)
+constexpr uint32_t kVersion = 2;
+constexpr int kChannels = 4;
+constexpr uint32_t kCapFrames = 1u << 21;     // capture: 43.7 s at 48 kHz, 10.9 s at 192 kHz
+constexpr uint32_t kRetFrames = 1u << 16;     // return: 1.4 s at 48 kHz
+#else
 constexpr uint32_t kVersion = 1;
 constexpr int kChannels = 4;
 constexpr uint32_t kCapFrames = 1u << 19;     // capture: 11.9 s at 44.1 kHz, 10.9 s at 48 kHz
 constexpr uint32_t kRetFrames = 1u << 14;     // return: 0.37 s
+#endif
 constexpr uint32_t kCapMask = kCapFrames - 1, kRetMask = kRetFrames - 1;
 
 struct Header
@@ -61,7 +71,21 @@ inline std::string tmpName(int ch) { return "/tmp/skratcha_feed_" + std::to_stri
 // Maps channel ch. create = true (FEED) makes it if missing; SKRATCHA only opens an existing one.
 inline Shared* mapChannel(int ch, bool create)
 {
-#if defined(_WIN32)
+#if defined(SKR_DESKTOP)
+    void* p = skrdesk::shmMap(ch + 1, sizeof(Shared), create);
+    if (p == nullptr) return nullptr;
+    Shared* s = static_cast<Shared*>(p);
+    if (create && (s->h.magic != kMagic || s->h.version != kVersion))
+    {
+        std::memset(static_cast<void*>(&s->h), 0, sizeof(Header));
+        s->h.capFrames = kCapFrames; s->h.retFrames = kRetFrames; s->h.version = kVersion;
+        s->h.sampleRate.store(44100); s->h.replaceMode.store(1);
+        std::atomic_thread_fence(std::memory_order_release);
+        s->h.magic = kMagic;
+    }
+    if (s->h.magic != kMagic || s->h.version != kVersion || s->h.capFrames != kCapFrames) { skrdesk::shmUnmap(p, sizeof(Shared)); return nullptr; }
+    return s;
+#elif defined(_WIN32)
     (void)ch; (void)create; return nullptr;
 #else
     const size_t size = sizeof(Shared);
@@ -93,7 +117,9 @@ inline Shared* mapChannel(int ch, bool create)
 
 inline void unmapChannel(Shared* s)
 {
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+    if (s != nullptr) skrdesk::shmUnmap(static_cast<void*>(s), sizeof(Shared));
+#elif !defined(_WIN32)
     if (s != nullptr) munmap(static_cast<void*>(s), sizeof(Shared));
 #else
     (void)s;
@@ -102,7 +128,9 @@ inline void unmapChannel(Shared* s)
 
 inline void removeChannel(int ch)
 {
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+    skrdesk::shmRemove(ch + 1);
+#elif !defined(_WIN32)
     shm_unlink(shmName(ch).c_str());
     unlink(tmpName(ch).c_str());
 #else

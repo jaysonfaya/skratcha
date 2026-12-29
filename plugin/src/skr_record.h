@@ -16,7 +16,9 @@
 #include <string>
 #include <vector>
 
-#if defined(_WIN32)
+#if defined(SKR_DESKTOP)
+  #include "skr_desktop.h"
+#elif defined(_WIN32)
   #include <io.h>
 #else
   #include <dirent.h>
@@ -173,7 +175,10 @@ inline bool lessNoCase(const std::string& a, const std::string& b)
 inline void listWavs(const std::string& dir, std::vector<std::string>& out)
 {
     std::vector<std::string> found;
-#if defined(_WIN32)
+#if defined(SKR_DESKTOP)
+    for (const skrdesk::DirItem& e : skrdesk::listDir(dir))
+        if (!e.dir && hasWavExt(e.name.c_str())) found.push_back(dir + "/" + e.name);
+#elif defined(_WIN32)
     struct _finddata_t fd;
     intptr_t h = _findfirst((dir + "/*.wav").c_str(), &fd);
     if (h != -1)
@@ -214,7 +219,9 @@ struct BrowserIndex
     {
         if ((int)folders.size() >= kMaxFolders) return;
         BrowserFolder f; f.path = path; f.label = label;
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        for (const skrdesk::DirItem& e : skrdesk::listDir(path)) if (!e.dir && hasWavExt(e.name.c_str())) f.files.push_back(e.name);
+#elif !defined(_WIN32)
         if (DIR* d = opendir(path.c_str()))
         {
             while (dirent* e = readdir(d)) if (hasWavExt(e->d_name)) f.files.push_back(e->d_name);
@@ -233,7 +240,15 @@ struct BrowserIndex
     // walk a tree; label = what the user sees for the root ("SSD", "SD CARD", ...)
     void walk(const std::string& root, const std::string& label, int depth = 0)
     {
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        if (depth > kMaxDepth || (int)folders.size() >= kMaxFolders || visitedDirs > 20000) return;
+        ++visitedDirs;
+        addFolder(root, label);
+        std::vector<std::string> subs;
+        for (const skrdesk::DirItem& e : skrdesk::listDir(root)) if (e.dir && !e.name.empty() && e.name[0] != '.') subs.push_back(e.name);
+        std::sort(subs.begin(), subs.end(), lessNoCase);
+        for (const std::string& s : subs) walk(root + "/" + s, label + " > " + s, depth + 1);
+#elif !defined(_WIN32)
         if (depth > kMaxDepth || (int)folders.size() >= kMaxFolders || visitedDirs > 20000) return;
         ++visitedDirs;
         addFolder(root, label);
@@ -266,7 +281,9 @@ struct BrowserIndex
         folders.clear(); visitedDirs = 0;
         addFolder(builtIn, "SKRATCHA SAMPLES");
         if (!mySamples.empty()) walk(mySamples, "MY SAMPLES");
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        for (auto& r : skrdesk::browserRoots()) walk(r.second, displayName(r.first, 14));
+#elif !defined(_WIN32)
         std::vector<std::pair<std::string, std::string>> roots;
         glob_t g;
         if (glob("/media/*", 0, nullptr, &g) == 0)

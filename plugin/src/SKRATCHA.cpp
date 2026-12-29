@@ -49,19 +49,27 @@
 #include "skr_take.h"            // scratches as MIDI
 #include "skr_vocals.h"          // vocal search
 #include "skr_helper.h"
+#if defined(SKR_DESKTOP)
+#include "skr_seq_desktop.h"   // SC6000M through the shell's MIDI ports (juce::MidiInput/MidiOutput)
+#include "skr_desktop.h"
+#include "skr_phonecurve.h"      // the finger on the phone web app
+#else
 #include "skr_seq.h"
+#endif
 #include "skr_lang.h"
 
 #include <algorithm>
+#if !defined(SKR_DESKTOP)
 #include <dirent.h>
 #include <poll.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#endif
 #include <cerrno>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
-#if defined(__linux__)
+#if defined(__linux__) && !defined(SKR_DESKTOP)
   #include <sys/resource.h>
   #include <sys/syscall.h>
   #include <unistd.h>
@@ -76,6 +84,12 @@
 #include <thread>
 #include <vector>
 
+#if defined(SKR_DESKTOP)
+#define SKR_FOPEN skrdesk::u8fopen   // UTF-8 paths on Windows too
+#define SKR_RENDER renderPhone
+#else
+#define SKR_RENDER render
+#endif
 #ifndef SKR_FOPEN
 #define SKR_FOPEN std::fopen
 #endif
@@ -511,6 +525,9 @@ public:
                 for (int c = 0; c < 2; ++c) liveRec_->lv[k][c].assign(kLiveN >> k, 0.0f);
             }
         }
+#if defined(SKR_DESKTOP)
+        liveRec_->sampleRate = sr_;   // a DAW may change the rate between prepare() calls
+#endif
         agCoef_ = (float)(1.0 - std::exp(-1.0 / (0.25 * sr_)));
         agHpCoef_ = (float)(1.0 - std::exp(-2.0 * 3.14159265 * 500.0 / sr_));
         agSmooth_ = (float)(1.0 - std::exp(-1.0 / (0.04 * sr_)));
@@ -530,7 +547,9 @@ public:
             motor_ = std::thread([this] { motorLoop(); });
             taker_ = std::thread([this] { takeLoop(); });
             vocal_ = std::thread([this] { vocalLoop(); });
+#if !defined(SKR_DESKTOP)
             toucher_ = std::thread([this] { while (!stopThread_.load()) touch_.service(); touch_.close(); });
+#endif
         }
     }
 
@@ -546,6 +565,9 @@ public:
         stripCount_ = 0; strumRun_ = false; noteOff_ = 0;
         cutHeld_ = false; setCueHeld_ = false; padHold_ = false; releasePending_ = 0;
         for (Deck& D : deck_) { D.handActive = false; D.handVel = D.vel; }
+#if defined(SKR_DESKTOP)
+        phoneHand_ = false; phHands_.clear(); phFades_.clear(); phFadeLen_ = 0.0;
+#endif
         takeReset();
         levelGain_ = mpc::dsp::dbToGain(get(kLevel));
         activeDeck_ = mpc::clamp(getInt(kDeck), 0, 1);
@@ -567,6 +589,123 @@ public:
         syncMirrors(false);
         liveBlock(ctx.numFrames);
         midiMonOn_ = diagOn(kMidiMon);
+#if defined(SKR_DESKTOP)
+        phoneBlock(ctx.numFrames);
+        // the mouse on the screen's record: a hand that holds it still until the button is released
+        {
+            const int mh = mouseHoldReq_.exchange(0, std::memory_order_acquire);
+            Deck& MD = deck_[activeDeck_];
+            if (mh == 1 && !(teacher_.running && teacher_.demo))
+            {
+                mouseHold_ = true;
+                if (!MD.handActive || handSrc_ != kSrcJog) { grab(kSrcJog); anchorSrc_ = kSrcJog; MD.rawTarget = MD.handTarget = MD.x; MD.interpLeft = 0; }
+                idleSamples_ = 0;
+            }
+            else if (mh == 2) { mouseHold_ = false; if (MD.handActive && handSrc_ == kSrcJog) letGo(MD); }
+        }
+        // touches from the host / screen (desktopCommand 3/4): each at its arrival time, mapped one block late onto
+        // this block like the SC6000M frames; the record glides from touch to touch over the measured gap
+        {
+            const uint64_t nowNs = skrdesk::steadyNs();
+            const uint64_t winStart = touchBlockNs_ != 0 && nowNs > touchBlockNs_ ? touchBlockNs_ : nowNs - (uint64_t)(ctx.numFrames / sr_ * 1e9);
+            const double winLen = std::max(1.0, (double)(nowNs - winStart));
+            touchBlockNs_ = nowNs;
+            uint32_t r = touchR_.load(std::memory_order_relaxed);
+            const uint32_t w = touchW_.load(std::memory_order_acquire);
+            for (; r != w; ++r)
+            {
+                const TouchRec t = deskTouch_[r & (kTouchN - 1)];
+                deskTouchSeen_ = true;
+                if (t.kind == 5) { lastJog_ = t.value; touchPred_ = 0.0; touchVel_ = 0.0; continue; }   // a finger put down: where it is, no movement
+                const double frac = mpc::clamp(((double)t.ns - (double)winStart) / winLen, 0.0, 1.0);
+                const double arrival = blockClock_ + frac * (double)ctx.numFrames;
+                // The MPC software sends the finger in packets (MPC 2.15: every ~53 ms, 2-4 points at once): points
+                // that arrive within 4 ms belong to one packet and are spread over the packet period, one point
+                // interval (period / points per packet) apart. A host that sends evenly = one point per packet.
+                const bool samePkt = touchArrLast_ >= 0.0 && arrival - touchArrLast_ < 0.004 * sr_ && touchLastClock_ >= 0.0;
+                const double sinceLast = touchArrLast_ < 0.0 ? 1e12 : arrival - touchArrLast_;
+                touchArrLast_ = arrival;
+                if (samePkt)
+                {
+                    ++touchPktN_;
+                    const double I = touchInterval_ > 0.0 ? touchInterval_ / std::max(1.0, touchPerPkt_) : 0.004 * sr_;
+                    double tt = touchLastClock_ + I;
+                    if (touchInterval_ > 0.0) tt = std::min(tt, arrival + 1.2 * touchInterval_);
+                    eventClock_ = std::max(tt, touchLastClock_ + 1.0);
+                    touchGlide_ = mpc::clamp(I, 0.001 * sr_, 0.06 * sr_);
+                }
+                else
+                {
+                    if (touchPktN_ > 0 && sinceLast < 0.30 * sr_)
+                        touchPerPkt_ = touchPerPkt_ <= 0.0 ? (double)touchPktN_ : touchPerPkt_ + ((double)touchPktN_ - touchPerPkt_) * 0.3;
+                    touchPktN_ = 1;
+                    const double gap = touchPktArr_ < 0.0 ? 1e12 : arrival - touchPktArr_;
+                    touchPktArr_ = arrival;
+                    // A finger is sampled at a steady rate, the transport (USB, the MPC software) adds jitter. So the
+                    // touches are put on a learned steady clock: the expected time (last + interval), pulled slowly
+                    // towards the arrival; the record glides over one interval from touch to touch = steady speed.
+                    if (gap < 0.30 * sr_ && touchInterval_ > 0.0)
+                    {
+                        touchInterval_ += (mpc::clamp(gap, 0.25 * touchInterval_, 4.0 * touchInterval_) - touchInterval_) * 0.08;
+                        const double I = touchInterval_ / std::max(1.0, touchPerPkt_);
+                        double tt = touchLastClock_ + I;
+                        tt += (arrival - tt) * 0.15;
+                        tt = mpc::clamp(tt, arrival - I, arrival + 0.25 * touchInterval_);
+                        eventClock_ = std::max(tt, touchLastClock_ + 1.0);
+                        touchGlide_ = mpc::clamp(I, 0.001 * sr_, 0.06 * sr_);
+                    }
+                    else
+                    {   // the first touch of a gesture (or after a pause): at its arrival, at once; the interval is learned
+                        if (gap < 0.30 * sr_) touchInterval_ = gap;
+                        eventClock_ = arrival;
+                        touchGlide_ = 1.0;
+                    }
+                }
+                touchLastClock_ = eventClock_;
+                // the glide starts at the block start: it ends one interval after the touch's own place in the block
+                touchGlide_ += std::max(0.0, eventClock_ - blockClock_);
+                if (t.kind == 3)
+                {
+                    double d = (double)t.value - (double)lastJog_;
+                    while (d > 180.0) d -= 360.0;
+                    while (d < -180.0) d += 360.0;
+                    lastJog_ = t.value;
+                    // a step predicted while a packet was late is taken back from the real one
+                    const double turns = d / 360.0 - touchPred_;
+                    touchPred_ = 0.0;
+                    touchVel_ = touchGlide_ > 0.0 ? (d / 360.0) / std::max(1.0, touchGlide_ - std::max(0.0, eventClock_ - blockClock_)) : 0.0;
+                    jogFromRing_ = true;
+                    if (std::fabs(turns) > 1e-9) jogEvent(turns);
+                    jogFromRing_ = false;
+                }
+                else
+                {
+                    lastScratch_ = t.value;
+                    stripEvent((double)t.value * 0.02 - 1.0, kSrcScratch);
+                }
+                touchGlide_ = 0.0;
+            }
+            touchR_.store(r, std::memory_order_release);
+            // MPC 2 drops packets (gaps of 2-4 periods while the finger moves): when the next packet is late, the
+            // record keeps the finger's last speed, fading to zero over one packet period; the real touch corrects it
+            Deck& PD = deck_[activeDeck_];
+            if (jogByTouch_ && PD.handActive && handSrc_ == kSrcJog && touchInterval_ > 0.0 && touchVel_ != 0.0)
+            {
+                const double P = touchInterval_, I = P / std::max(1.0, touchPerPkt_);
+                const double s0 = touchLastClock_ + 1.0 * I;               // the record has reached the last touch
+                const double a = std::max(blockClock_, s0), b = std::min(blockClock_ + (double)ctx.numFrames, s0 + P);
+                if (b > a)
+                {
+                    auto area = [&](double x) { const double u = x - s0; return u - u * u / (2.0 * P); };
+                    const double turns = touchVel_ * (area(b) - area(a));
+                    touchPred_ += turns;
+                    eventClock_ = a; touchGlide_ = b - a + std::max(0.0, a - blockClock_);
+                    jogFromRing_ = true; jogEvent(turns); jogFromRing_ = false;
+                    touchGlide_ = 0.0;
+                }
+            }
+        }
+#endif
         // seq path: the SC6000M as read by SKRATCHA's own sequencer client (independent of the track's MIDI input)
         seqActive_ = seqLive_.load(std::memory_order_acquire);
         if (seqActive_)
@@ -599,6 +738,17 @@ public:
             }
         }
         if (seqActive_) flushHeldHost();
+#if defined(SKR_DESKTOP)
+        // the SC6000M sends nothing while its platter stands: a free-running platter that goes quiet for 15 ms
+        // has been stopped by a hand -> the record stops with it (the platter drives again)
+        if (seqActive_ && scActive() && getInt(kPlatMode) == 1)
+            for (int l = 0; l < 2; ++l)
+                if (platFree_[l] && platLastClock_[l] >= 0.0 && blockClock_ - platLastClock_[l] > 0.015 * sr_ && getBool(deckP_[l].play))
+                {
+                    platFree_[l] = false; platCalmSince_[l] = -1.0; platHistN_[l] = 0;
+                    if (l == activeDeck_) { eventClock_ = blockClock_; jogEvent(0.0); }
+                }
+#endif
         { const float al = getNormalised(kPlatAlign); if (al > 0.5f && lastAlign_ <= 0.5f) { alignReq_[0] = alignReq_[1] = true; } lastAlign_ = al; if (al > 0.5f) setFromAudio(kPlatAlign, 0.0f); }
         if (scActive())
         {
@@ -657,7 +807,9 @@ public:
         readBlockParams(ctx.numFrames);
         eventClock_ = blockClock_;
         pollParamHands(ctx.numFrames);
-        touchHand(ctx.numFrames);
+#if !defined(SKR_DESKTOP)
+        touchHand(ctx.numFrames);          // desktop: the shell turns the XY field into the platter angle (desktopTouch)
+#endif
         if (noteOff_ > 0 && (noteOff_ -= ctx.numFrames) <= 0)
         {
             noteOff_ = 0; strumRun_ = false;
@@ -669,7 +821,7 @@ public:
         for (int e = 0; e < ctx.numMidiEvents; ++e)
         {
             const mpc::MidiEvent& ev = ctx.midi[e];
-            if (ev.sampleOffset > pos) { render(ctx, pos, ev.sampleOffset); pos = ev.sampleOffset; }
+            if (ev.sampleOffset > pos) { SKR_RENDER(ctx, pos, ev.sampleOffset); pos = ev.sampleOffset; }
             eventClock_ = blockClock_ + ev.sampleOffset;
             if ((ev.data[0] & 0xF0) == 0xB0 && (ev.data[1] == 54 || ev.data[1] == 55)) platFrames_.fetch_add(1, std::memory_order_relaxed);
             { skr::MidiRec r; r.clock = (uint64_t)eventClock_; r.n = ev.size; r.b[0] = ev.data[0]; r.b[1] = ev.data[1]; r.b[2] = ev.data[2]; midiRing_.push(r); }
@@ -695,7 +847,7 @@ public:
                 takeChanges(tkAt_, false);
             }
         }
-        render(ctx, pos, ctx.numFrames);
+        SKR_RENDER(ctx, pos, ctx.numFrames);
         blockClock_ += ctx.numFrames;
         if (skrfeed::Shared* f = liveFeed_)
         {
@@ -771,6 +923,191 @@ public:
     }
 
     void markDirty(int index) { dirty_[index >> 6].fetch_or(1ull << (index & 63)); }
+
+#if defined(SKR_DESKTOP)
+    // desktop screen: 0/1 = record turns of deck A/B (exact, every audio block), 2 = active deck
+    double desktopValue(int what) override
+    {
+        if (what == 0 || what == 1) return liveRevs_[what].load(std::memory_order_relaxed);
+        if (what == 2) return (double)liveActive_.load(std::memory_order_relaxed);
+        return 0.0;
+    }
+    // 7 / 8 = scroll the folder / the file list by so many rows (mouse wheel)
+    // 1 = the mouse holds the record on the screen (1) / lets go (0); moving it turns the "Platter" parameter
+    // 3 = the "Platter" value (degrees) / 4 = the "Scratch" value (percent) has just been set by the host or the
+    //     screen (a touch on the MPC's touchscreen through MPC 2, the mouse): stamped with its arrival time, it is
+    //     played at its own place in the audio, gliding over the measured gap between touches (no steps)
+    void desktopCommand(int what, double value) override
+    {
+        if (what == 1) mouseHoldReq_.store(value > 0.5 ? 1 : 2, std::memory_order_release);
+        else if (what == 7 || what == 8)
+        {
+            std::atomic<int>& top = what == 7 ? folderTop_ : fileTop_;
+            const int n = what == 7 ? numFolders_.load() : numFiles_.load(), base = what == 7 ? (int)kDRows : (int)kFRows;
+            top.store(mpc::clamp(top.load() + (int)std::lround(value), 0, std::max(0, n - 7)));
+            for (int r = 0; r < 7; ++r) bump(base + r);
+        }
+        else if (what == 3 || what == 4) desktopTouch(what, value, skrdesk::steadyNs());
+    }
+    void desktopPhone(int kind, double value, double playNs) override
+    {
+        const uint32_t w = phW_.load(std::memory_order_relaxed);
+        if (w - phR_.load(std::memory_order_acquire) >= kPhN) return;
+        skrdesk::PhoneEvent& e = phIn_[w & (kPhN - 1)];
+        e.kind = kind; e.v = value; e.t = playNs;
+        phW_.store(w + 1, std::memory_order_release);
+    }
+    std::string desktopText(int what) override
+    {
+        if (what < 0 || what >= 2 * kSlots) return std::string();
+        std::lock_guard<std::mutex> lk(textMutex_);
+        return slotName_[what / kSlots][what % kSlots];
+    }
+
+    // ---- the phone: called at the block start / around render() ----
+    void phoneBlock(int frames)
+    {
+        // The audio callback comes with jitter (and some hosts render several blocks in a row): the play clock runs at
+        // the sample rate, pulled gently to the real one, and stays so far behind that every block lies in the past.
+        const double now = (double)skrdesk::steadyNs(), len = (double)frames / sr_ * 1.0e9;
+        phNs_ = 1.0e9 / sr_;
+        const double expect = phClock_ + phLen_, err = now - expect;
+        phClock_ = phClock_ <= 0.0 || std::fabs(err) > 2.5e8 ? now : expect + err * 0.02;
+        phLen_ = len;
+        const double need = len + (phClock_ - now);                       // so much must the clock lag to be in the past
+        const bool busy = phoneHand_ || !phFades_.empty();
+        if (need > phLead_) phLead_ = busy ? std::min(need, phLead_ + len * 0.02) : need;
+        else phLead_ += (std::max(need, len) - phLead_) * (busy ? 0.0005 : 0.004);
+        const double t = phClock_ - phLead_;
+        phT0_ = busy ? std::max(t, phT0_ + phPrev_ * 0.98) : t;           // never backwards under a hand
+        phPrev_ = len;
+        uint32_t r = phR_.load(std::memory_order_relaxed);
+        const uint32_t w = phW_.load(std::memory_order_acquire);
+        for (; r != w; ++r)
+        {
+            const skrdesk::PhoneEvent& e = phIn_[r & (kPhN - 1)];
+            if (e.kind <= skrdesk::kPhUp) phHands_.push(e); else if (e.kind <= skrdesk::kPhCut) phFades_.push(e); else phoneKey(e);
+        }
+        phR_.store(r, std::memory_order_release);
+    }
+
+    void phoneKey(const skrdesk::PhoneEvent& e)
+    {
+        const int d = activeDeck_;
+        Deck& D = deck_[d];
+        const DeckParams& P = deckP_[d];
+        switch (e.kind)
+        {
+            case skrdesk::kPhFire:
+            {
+                const bool held = phoneHand_ && D.handActive && handSrc_ == kSrcPhone;
+                fire(d, mpc::clamp((int)e.v, 0, kSlots - 1), true);
+                if (held) phoneGrab(D);                             // the finger still holds: the new record waits under it
+                break;
+            }
+            case skrdesk::kPhCue:
+            {
+                const bool held = phoneHand_ && D.handActive && handSrc_ == kSrcPhone;
+                jumpTo(D, D.cue[D.cur]); cueFlash_ = (int)(0.15 * sr_);
+                if (held) phoneGrab(D);
+                break;
+            }
+            case skrdesk::kPhSetCue: D.cue[D.cur] = D.x; cueFlash_ = (int)(0.3 * sr_); break;
+            case skrdesk::kPhPlay:    setFromAudio(P.play, getBool(P.play) ? 0.0f : 1.0f); break;
+            case skrdesk::kPhReverse: setFromAudio(P.reverse, getBool(P.reverse) ? 0.0f : 1.0f); break;
+            case skrdesk::kPhSpeed:   setFromAudio(P.speed, getInt(P.speed) == 1 ? 0.0f : 1.0f); break;
+            case skrdesk::kPhSlip:    setFromAudio(kSlip, getBool(kSlip) ? 0.0f : 1.0f); break;
+            case skrdesk::kPhStyle:   setFromAudio(P.style, (float)mpc::clamp((int)e.v, 0, kNumStyles - 1)); break;
+            case skrdesk::kPhDeck:    if ((int)e.v != d) setFromAudio(kDeck, e.v > 0.5 ? 1.0f : 0.0f); break;
+            default: break;
+        }
+        readLater_ = true;
+    }
+
+    void phoneFader(float v)
+    {
+        setFromAudio(kXFader, mpc::clamp(v, 0.0f, 1.0f) * 100.0f);
+        const float xf = mpc::clamp(v, 0.0f, 1.0f), xc = get(kXCurve) * 0.01f, lag = get(kXLag) * 0.01f;
+        const bool ham = getBool(kHamster);
+        for (int d = 0; d < 2; ++d)
+        {
+            Deck& D = deck_[d];
+            float open = d == 0 ? 1.0f - xf : xf;
+            if (ham) open = 1.0f - open;
+            const float g = (getBool(deckP_[d].chan) ? 1.0f : 0.0f) * xfShape(open, xc, lag);
+            D.audibleTarget = g;
+            D.gainTarget = g * mpc::dsp::dbToGain(get(deckP_[d].vol)) * kStyleGain[D.style];
+        }
+    }
+
+    // render from..to, split where the phone's finger lands / leaves and where the fader or CUT acts
+    void renderPhone(mpc::ProcessContext& ctx, int from, int to)
+    {
+        int pos = from;
+        auto offsetOf = [&](double t) { return t <= 0.0 ? 0 : (int)std::ceil(mpc::clamp((t - phT0_) / phNs_, 0.0, 1.0e8)); };
+        while (pos < to)
+        {
+            int end = to;
+            // the hand
+            while (!phHands_.empty())
+            {
+                const skrdesk::PhoneEvent e = phHands_.at(0);
+                Deck& D = deck_[activeDeck_];
+                if (phoneHand_ && !(D.handActive && handSrc_ == kSrcPhone)) phoneHand_ = false;   // a pad / the SC6000M took the record
+                if (e.kind == skrdesk::kPhMove && phoneHand_) break;                             // belongs to the curve
+                const int off = offsetOf(e.t);
+                if (e.kind == skrdesk::kPhMove) { phHands_.pop(); continue; }
+                if (off > pos) { end = std::min(end, off); break; }
+                phHands_.pop();
+                if (e.kind == skrdesk::kPhDown)
+                {
+                    if (teacher_.running && teacher_.demo) continue;
+                    phTurns_ = 0.0; phCurve_.start(phT0_ + pos * phNs_);
+                    phoneGrab(D); phoneHand_ = true;
+                }
+                else if (phoneHand_) { phoneHand_ = false; letGo(D); }
+            }
+            if (phoneHand_)
+                for (int i = 0; i < phHands_.size(); ++i)                                         // an "up" further back in the queue
+                    if (phHands_.at(i).kind != skrdesk::kPhMove) { const int off = offsetOf(phHands_.at(i).t); if (off > pos) end = std::min(end, off); else { while (phHands_.at(0).kind == skrdesk::kPhMove) phHands_.pop(); end = pos; } break; }
+            if (end == pos) continue;
+            // the fader and CUT
+            while (!phFades_.empty())
+            {
+                const skrdesk::PhoneEvent e = phFades_.at(0);
+                const int off = offsetOf(e.t);
+                if (off > pos) { end = std::min(end, off); break; }
+                phFades_.pop();
+                if (e.kind == skrdesk::kPhCut) { cutHeld_ = e.v > 0.5; cutDeck_ = activeDeck_; phFadeLen_ = 0.0; continue; }
+                phFade_ = e.v; phFadeT_ = e.t; phFadeLen_ = 0.0;
+                phoneFader((float)e.v);
+            }
+            // between two fader samples of one movement: glide
+            if (phFadeLen_ <= 0.0 && !phFades_.empty() && phFades_.at(0).kind == skrdesk::kPhFade && phFades_.at(0).t - phFadeT_ < 4.5e7 && phFades_.at(0).t > phFadeT_)
+            { phFadeLen_ = phFades_.at(0).t - phFadeT_; phFadeTo_ = phFades_.at(0).v; }
+            if (phFadeLen_ > 0.0)
+            {
+                end = std::min(end, pos + 16);
+                const double u = mpc::clamp((phT0_ + 0.5 * (pos + end) * phNs_ - phFadeT_) / phFadeLen_, 0.0, 1.0);
+                phoneFader((float)(phFade_ + (phFadeTo_ - phFade_) * u));
+                if (u >= 1.0 && phFades_.empty()) phFadeLen_ = 0.0;
+            }
+            phNow_ = phT0_ + pos * phNs_;
+            render(ctx, pos, end);
+            pos = end;
+        }
+    }
+
+    // one producer at a time (the shell serialises its calls)
+    void desktopTouch(int kind, double value, uint64_t ns) override
+    {
+        const uint32_t w = touchW_.load(std::memory_order_relaxed);
+        if (w - touchR_.load(std::memory_order_acquire) >= kTouchN) return;   // full: the value still arrives as a parameter
+        TouchRec& t = deskTouch_[w & (kTouchN - 1)];
+        t.ns = ns; t.value = (float)value; t.kind = kind;
+        touchW_.store(w + 1, std::memory_order_release);
+    }
+#endif
 
     void parameterChanged(int index, float plainValue) override
     {
@@ -1045,7 +1382,11 @@ private:
         double savedX = 0.0;
     };
 
-    enum Source { kSrcNone = 0, kSrcPitchBend, kSrcModWheel, kSrcScratch, kSrcJog, kSrcPad, kSrcHelper, kSrcTouch, kSrcNotes, kSrcTake };
+    enum Source { kSrcNone = 0, kSrcPitchBend, kSrcModWheel, kSrcScratch, kSrcJog, kSrcPad, kSrcHelper, kSrcTouch, kSrcNotes, kSrcTake
+#if defined(SKR_DESKTOP)
+                  , kSrcPhone
+#endif
+    };
 
     // ---------------------------------------------------------------------------------------------------------
     void buildPrograms()
@@ -1253,6 +1594,9 @@ private:
             D.catchCoef = 1.0 - std::exp(-1.0 / std::max(1.0, catchBase * St.catchMul));
             double tau = std::max(8.0, tauBase * St.mass);
             if (scActive() && handSrc_ == kSrcJog) tau = std::max(8.0, 0.0012 * sr_);   // SC6000M platter: 1.2 ms
+#if defined(SKR_DESKTOP)
+            if (phoneHand_ && d == activeDeck_) tau = std::max(8.0, 0.0008 * sr_);      // the phone's curve is smooth already
+#endif
             if (d == activeDeck_ && handSrc_ == kSrcTake) tau = std::max(8.0, skrtake::kTau * sr_);   // a take: its line is smooth already
             D.springK = 1.0 / (tau * tau);
             D.springD = 2.0 / tau;
@@ -1441,6 +1785,11 @@ private:
     void pollParamHands(int frames)
     {
         const float s = get(kScratch);
+#if defined(SKR_DESKTOP)
+        // once the shell delivers Platter / Scratch with their arrival time (desktopCommand 3/4), the values are
+        // played from there; reading them here as well would play a touch twice, once too early
+        if (deskTouchSeen_) { lastScratch_ = s; lastJog_ = get(kJog); }
+#endif
         if (std::fabs(s - lastScratch_) > 1e-6f) { lastScratch_ = s; stripEvent((double)s * 0.02 - 1.0, kSrcScratch); }
         const float j = get(kJog);
         if (std::fabs(j - lastJog_) > 1e-6f)
@@ -1451,7 +1800,11 @@ private:
             jogEvent(dlt);
         }
         Deck& D = deck_[activeDeck_];
+#if defined(SKR_DESKTOP)
+        if (D.handActive && !padHold_ && !mouseHold_ && handSrc_ != kSrcHelper && handSrc_ != kSrcPhone)
+#else
         if (D.handActive && !padHold_ && handSrc_ != kSrcHelper)
+#endif
         {
             idleSamples_ += frames;
             const double idle = (double)idleSamples_ / sr_;
@@ -1459,6 +1812,11 @@ private:
             if (platterIsMotor) { /* the real platter is the motor: the record stays where it is */ }
             else if (handSrc_ == kSrcTouch || handSrc_ == kSrcNotes || handSrc_ == kSrcTake) { /* exact: touchHand() / the note offs let go */ }
             // HAND: the platter only reports while it moves; 40 ms without a step = the hand has let go
+#if defined(SKR_DESKTOP)
+            // the finger on the MPC touchscreen through MPC 2: packets every ~53 ms, some dropped (gaps up to 200 ms
+            // while the finger is down): the hand lets go only after 300 ms without a touch
+            else if (jogByTouch_ && handSrc_ == kSrcJog) { if (idleSamples_ > (int)(0.300 * sr_)) letGo(D); }
+#endif
             else if (platFollowOn_ && handSrc_ == kSrcJog) { if (idle > 0.040) letGo(D); }
             else if (handSrc_ == kSrcPitchBend) { if (idle > stripTimeout()) { if (releaseMode_ != 1) stripLost_ = true; letGo(D); } }
             // Q-LINK / MOD WHEEL mode and the platter knob: the MPC sends nothing when the finger leaves
@@ -1609,6 +1967,16 @@ private:
         releasePending_ = 0;
     }
 
+#if defined(SKR_DESKTOP)
+    // the record under the phone's finger, from where it is now
+    void phoneGrab(Deck& D)
+    {
+        if (!D.handActive || handSrc_ != kSrcPhone) { grab(kSrcPhone); anchorSrc_ = kSrcPhone; }
+        D.rawTarget = D.handTarget = D.x; D.interpLeft = 0;
+        phBase_ = D.x - phTurns_ * D.samplesPerRev; phSpr_ = D.samplesPerRev;
+    }
+#endif
+
     void letGo(Deck& D)
     {
         const TakeMute mute(tkMute_);                    // SLIP / LIVE jump back by themselves, also when a take plays
@@ -1669,6 +2037,9 @@ private:
         if (!D.handActive || handSrc_ != kSrcJog) { grab(kSrcJog); anchorSrc_ = kSrcJog; }
         moveTarget(D, D.rawTarget + turns * D.samplesPerRev * (getInt(kStripDir) == 1 ? -1.0 : 1.0));
         idleSamples_ = 0;
+#if defined(SKR_DESKTOP)
+        jogByTouch_ = jogFromRing_;
+#endif
         stripLedFrame_ = (kStripFrames - 1) / 2 + 1;
     }
 
@@ -1685,7 +2056,11 @@ private:
         if (dt > 0.0 && dt < win * sr_)
             eventInterval_ += (mpc::clamp(dt, 0.0003 * sr_, top * sr_) - eventInterval_) * 0.3;
         D.rawTarget = raw;
+#if defined(SKR_DESKTOP)
+        double glide = touchGlide_ > 0.0 ? touchGlide_ : (dt > 0.0 && dt < win * sr_) ? std::max(1.0, eventInterval_) : 1.0;
+#else
         double glide = (dt > 0.0 && dt < win * sr_) ? std::max(1.0, eventInterval_) : 1.0;
+#endif
         if (handSrc_ == kSrcNotes) glide = std::max(glide, 0.012 * sr_);
         D.interpLeft = (int)std::lround(glide);
         D.interpStep = (D.rawTarget - D.handTarget) / (double)D.interpLeft;
@@ -1911,6 +2286,32 @@ private:
                 const float cal0 = calCps_.load(std::memory_order_relaxed);
                 const double cal = cal0 > 100.0f ? (double)cal0 : 3600.0 * (getInt(kPlatRpm) == 1 ? 45.0 : 100.0 / 3.0) / 60.0;
                 const double sgn = (double)calSign_.load(std::memory_order_relaxed);
+#if defined(SKR_DESKTOP)
+                // desktop: the speed comes from the SC6000M's own clock (it sends a frame every ~1 ms with the
+                // movement since the last one), averaged over 16 frames, so MIDI arrival jitter (USB, the OS, the
+                // DAW) never looks like a hand. A single frame far off (or backwards) is a hand at once.
+                rawFrames_[layer].fetch_add(1, std::memory_order_relaxed);
+                platLastClock_[layer] = eventClock_;
+                {
+                    const float fps0 = calFps_.load(std::memory_order_relaxed);
+                    const double perFrame = cal / (fps0 > 200.0f ? (double)fps0 : 1000.0);
+                    const double sv = (double)v * sgn;
+                    platHist_[layer][platHistN_[layer] & 15] = sv;
+                    ++platHistN_[layer];
+                    const int n = std::min(platHistN_[layer], 16);
+                    double sum = 0.0; for (int i = 0; i < n; ++i) sum += platHist_[layer][(platHistN_[layer] - 1 - i) & 15];
+                    const double q = n > 0 ? sum / n / perFrame : 0.0;
+                    const bool jump = sv < 0.0 || std::fabs(sv - perFrame) > std::max(1.5, 0.6 * perFrame);
+                    if (jump || (n >= 16 && std::fabs(q - 1.0) > 0.07)) { platFree_[layer] = false; platCalmSince_[layer] = -1.0; }
+                    else if (!platFree_[layer] && n >= 16 && std::fabs(q - 1.0) < 0.04)
+                    {
+                        if (platCalmSince_[layer] < 0.0) platCalmSince_[layer] = eventClock_;
+                        else if (eventClock_ - platCalmSince_[layer] > 0.05 * sr_) platFree_[layer] = true;
+                    }
+                    else if (n >= 16 && std::fabs(q - 1.0) >= 0.04) platCalmSince_[layer] = -1.0;
+                    platEma_[layer] = q * cal;
+                }
+#else
                 const double dt = platLastClock_[layer] < 0.0 ? 0.0 : eventClock_ - platLastClock_[layer];
                 platLastClock_[layer] = eventClock_;
                 if (dt > 0.0 && dt < 0.03 * sr_)
@@ -1928,6 +2329,7 @@ private:
                     else if (eventClock_ - platCalmSince_[layer] > 0.05 * sr_) platFree_[layer] = true;
                 }
                 else if (std::fabs(q - 1.0) >= 0.04) platCalmSince_[layer] = -1.0;
+#endif
             }
         }
         else
@@ -2227,6 +2629,14 @@ private:
         if (D.handActive)
         {
             if (D.interpLeft > 0) { D.handTarget += D.interpStep; if (--D.interpLeft == 0) D.handTarget = D.rawTarget; }
+#if defined(SKR_DESKTOP)
+            if (phoneHand_ && handSrc_ == kSrcPhone && &D == &deck_[activeDeck_])
+            {
+                if (D.samplesPerRev != phSpr_) { phBase_ = D.handTarget - phTurns_ * D.samplesPerRev; phSpr_ = D.samplesPerRev; }
+                phTurns_ = phCurve_.at(phNow_, phHands_); phNow_ += phNs_;
+                D.rawTarget = D.handTarget = phBase_ + phTurns_ * D.samplesPerRev;
+            }
+#endif
             const double a = D.springK * (D.handTarget - D.x) - D.springD * D.handVel;
             D.handVel += a;
             if (D.handVel > kMaxSpeed) D.handVel = kMaxSpeed; else if (D.handVel < -kMaxSpeed) D.handVel = -kMaxSpeed;
@@ -2448,7 +2858,9 @@ private:
 
     static bool isDir(const std::string& p)
     {
-#if defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        return skrdesk::isDir(p);
+#elif defined(_WIN32)
         (void)p; return false;
 #else
         struct stat st; return stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
@@ -2458,7 +2870,16 @@ private:
     static std::vector<std::string> subDirs(const std::string& path)
     {
         std::vector<std::string> out;
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        for (const skrdesk::DirItem& e : skrdesk::listDir(path))
+        {
+            const std::string& n = e.name;
+            if (!e.dir || n.empty() || n[0] == '.' || n == "lost+found" || n == "System Volume Information" || n == "$RECYCLE.BIN") continue;
+            if (path == "/" && (n == "proc" || n == "sys" || n == "dev")) continue;
+            out.push_back(n);
+            if ((int)out.size() >= kMaxEntries - 1) break;
+        }
+#elif !defined(_WIN32)
         if (DIR* d = opendir(path.c_str()))
         {
             while (dirent* e = readdir(d))
@@ -2491,7 +2912,10 @@ private:
         add("SKRATCHA SAMPLES", builtInDir_);
         const std::string pf = mpc::pluginFolder();
         if (!pf.empty()) add("MY SAMPLES (PLUGIN)", pf + "/My Samples");
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        if (!pf.empty()) { skrdesk::makeDirs(pf + "/My Samples/SKRATCHA REC"); add("MY SAMPLES (PLUGIN)", pf + "/My Samples"); }
+        for (const auto& rt : skrdesk::browserRoots()) add(rt.first, rt.second);
+#elif !defined(_WIN32)
         for (const char* pat : {"/media/*", "/mnt/*", "/run/media/*/*", "/storage/*", "/Volumes/*"})
         {
             glob_t g;
@@ -2741,15 +3165,12 @@ private:
     void takeLoop()
     {
         int tick = 0; size_t shownN = (size_t)-1; int shownState = -1;
-#if !defined(SKR_DESKTOP)
-        skrseq::Out port; bool open = false; int retry = 0;
-#endif
+        skrseq::Out port; bool open = false; int retry = 0;       // MPC: own ALSA port; desktop: a port called SKRATCHA (loopMIDI), if there is one
         while (!stopThread_.load())
         {
             std::this_thread::sleep_for(std::chrono::microseconds(700));
             const bool want = getBool(kTakeSend);
             takeSend.store(want, std::memory_order_relaxed);
-#if !defined(SKR_DESKTOP)
             if (want && !open && --retry <= 0) { open = port.open("SKRATCHA"); retry = 4000; }
             else if (!want && open) { port.close(); open = false; retry = 0; }
             // one block later, evenly: the notes keep their own time, not the time of the audio block
@@ -2762,30 +3183,44 @@ private:
                 { std::lock_guard<std::mutex> lk(takeMutex_); take_.add(*o); }
                 takeRing.pop();
             }
-#endif
             if (takeClearReq_.exchange(false)) { { std::lock_guard<std::mutex> lk(takeMutex_); take_.clear(); } setText(takeFile_, "", kTakeFile); }
             if (takeSaveReq_.exchange(false)) setText(takeFile_, takeSaveFile(), kTakeFile);
             if (++tick % 200 != 0) continue;
             size_t n; double sec; int hands;
             { std::lock_guard<std::mutex> lk(takeMutex_); n = take_.size(); sec = take_.seconds(); hands = take_.hands(); }
+            takePort.store(open, std::memory_order_relaxed);
 #if !defined(SKR_DESKTOP)
             const int state = !want ? 0 : open ? 2 : 1;
 #else
-            const int state = !want ? 0 : 2;
+            const int state = !want ? 0 : 2;                         // no port needed: drag the take into the DAW, or VST MIDI out
 #endif
             if (n == shownN && state == shownState) continue;
             shownN = n; shownState = state;
             char b[64];
             if (state == 0) std::snprintf(b, sizeof(b), "AUS");
             else if (n == 0) std::snprintf(b, sizeof(b), "%s", state == 1 ? "KEIN MIDI-PORT, DATEI GEHT" : "BEREIT - EINFACH SCRATCHEN");
-            else std::snprintf(b, sizeof(b), "TAKE: %.1f S, %d SCRATCHES", sec, hands);
+            else std::snprintf(b, sizeof(b), "TAKE: %.1f S, %d SCRATCH%s", sec, hands, hands == 1 ? "" : "ES");
             setText(takeInfo_, b, kTakeInfo);
         }
     }
 
 public:
     std::vector<uint8_t> takeMidiFile() { std::lock_guard<std::mutex> lk(takeMutex_); return take_.midiFile(); }
-    void takeKeep(const skrtake::Out& o) { std::lock_guard<std::mutex> lk(takeMutex_); take_.add(o); }
+    std::atomic<bool> takePort{false};
+#if defined(SKR_DESKTOP)
+    bool desktopMidiOut(uint8_t* b, int& offset) override            // audio thread, after process()
+    {
+        const skrtake::Out* o = takeRing2.front();
+        if (o == nullptr) return false;
+        b[0] = o->b[0]; b[1] = o->b[1]; b[2] = o->b[2]; offset = o->off; takeRing2.pop();
+        return true;
+    }
+    void desktopTake(std::vector<uint8_t>& mid, int& scratches, double& seconds, bool& port) override
+    {
+        std::lock_guard<std::mutex> lk(takeMutex_);
+        mid = take_.midiFile(); scratches = take_.hands(); seconds = take_.seconds(); port = takePort.load();
+    }
+#endif
 private:
     // "MPC Documents/SKRATCHA MIDI" on the first drive that has it, otherwise next to the recordings
     std::string takeSaveFile()
@@ -2827,7 +3262,9 @@ private:
 
     static void lowPriority()
     {
-#if defined(__linux__)
+#if defined(SKR_DESKTOP)
+        skrdesk::lowerThreadPriority();
+#elif defined(__linux__)
         setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), 4);    // a little below the UI; audio runs real-time anyway
 #endif
     }
@@ -3007,6 +3444,9 @@ private:
         }
         if (tick % 10 != 0) return;
         std::string t = touch_.ok() ? (touch_.count() > 0 ? "TOUCH OK - FINGER AUF DEM SCHIRM" : "TOUCH OK - KEIN FINGER") : "TOUCH OHNE FINGER-MELDUNG";
+#if defined(SKR_DESKTOP)
+        t = "MAUS, TOUCHSCREEN, HANDY";
+#endif
         setText(touchInfo_, t, kTouchInfo);
         const int k = stripSeen_.load(), v = stripShow_.load();
         std::string st = "STRIP: NOCH NICHT BERUEHRT";
@@ -3027,8 +3467,8 @@ private:
             {
                 statusFile_ = b;
                 const std::string dir = pf + "/SKRATCHA MIDI LOG";
-                ::mkdir(dir.c_str(), 0755);
-                if (FILE* f = std::fopen((dir + "/STATUS.txt").c_str(), "w")) { std::fputs(b, f); std::fclose(f); }
+                makeDir(dir);
+                if (FILE* f = SKR_FOPEN((dir + "/STATUS.txt").c_str(), "w")) { std::fputs(b, f); std::fclose(f); }
             }
         }
     }
@@ -3166,7 +3606,12 @@ private:
                 if (!want.empty())
                 {
                     bool c2;
+#if defined(SKR_DESKTOP)
+                    // desktop: only fill an empty line, so the motor / calibration / scan messages stay readable
+                    { std::lock_guard<std::mutex> lk(textMutex_); c2 = platInfo_.empty(); if (c2) platInfo_ = want; }
+#else
                     { std::lock_guard<std::mutex> lk(textMutex_); c2 = platInfo_ != want; if (c2) platInfo_ = want; }
+#endif
                     if (c2) bump(kPlatInfo);
                 }
             }
@@ -3189,16 +3634,20 @@ private:
         {
             if (logFp_ != nullptr) { std::fclose(logFp_); logFp_ = nullptr; }
             std::string shown = "NICHT GESPEICHERT (LAUFWERK?)";
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP) || !defined(_WIN32)
             const std::string pf = mpc::pluginFolder();
             if (!pf.empty())
             {
                 const std::string dir = pf + "/SKRATCHA MIDI LOG";
+#if defined(SKR_DESKTOP)
+                skrdesk::makeDirs(dir);
+#else
                 mkdir(dir.c_str(), 0775);
+#endif
                 char nm[64];
                 const std::time_t now = std::time(nullptr);
                 std::strftime(nm, sizeof(nm), "MIDI %Y-%m-%d %H%M%S.txt", std::localtime(&now));
-                logFp_ = std::fopen((dir + "/" + nm).c_str(), "w");
+                logFp_ = SKR_FOPEN((dir + "/" + nm).c_str(), "w");
                 if (logFp_ != nullptr) shown = std::string("LOG: ") + nm;
             }
 #endif
@@ -3213,7 +3662,7 @@ private:
         }
         if (close && logFp_ != nullptr)
         {
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(SKR_DESKTOP)
             fsync(fileno(logFp_));
 #endif
             std::fclose(logFp_); logFp_ = nullptr;
@@ -3411,7 +3860,16 @@ private:
         std::string name = std::string("REC ") + stamp;
         std::string path;
         const std::string pf = mpc::pluginFolder();
-#if !defined(_WIN32)
+#if defined(SKR_DESKTOP)
+        if (!pf.empty())
+        {
+            const std::string dir2 = pf + "/My Samples/SKRATCHA REC";
+            skrdesk::makeDirs(dir2);
+            std::string p = dir2 + "/" + name + ".wav";
+            for (int n = 2; n < 100 && skrdesk::exists(p); ++n) p = dir2 + "/" + name + " " + std::to_string(n) + ".wav";
+            if (writeWav24(p, j.data, frames, j.sr)) path = p;
+        }
+#elif !defined(_WIN32)
         if (!pf.empty())
         {
             const std::string dir1 = pf + "/My Samples", dir2 = dir1 + "/SKRATCHA REC";
@@ -3448,7 +3906,7 @@ private:
 
     static bool writeWav24(const std::string& path, const std::vector<float>& inter, size_t frames, double rate)
     {
-        FILE* fp = std::fopen(path.c_str(), "wb");
+        FILE* fp = SKR_FOPEN(path.c_str(), "wb");
         if (fp == nullptr) return false;
         const size_t fade = std::min(frames / 4, (size_t)(0.002 * rate));
         const uint32_t dataBytes = (uint32_t)(frames * 2 * 3), sr = (uint32_t)std::lround(rate);
@@ -3903,7 +4361,11 @@ private:
     FILE* logFp_ = nullptr;
     size_t logBytes_ = 0;
     // ---- 2.4 LIVE / RESAMPLE ----
+#if defined(SKR_DESKTOP)
+    static constexpr uint32_t kLiveN = 1u << 20;       // desktop: 21.8 s at 48 kHz, 5.5 s at 192 kHz
+#else
     static constexpr uint32_t kLiveN = 1u << 19;       // live ring: 11.9 s at 44.1 kHz (power of two)
+#endif
     std::atomic<skrfeed::Shared*> feed_{nullptr};      // mapped by the reporter, read by the audio thread
     skrfeed::Shared* feedRetired_[4] = {nullptr, nullptr, nullptr, nullptr};
     int feedRetireTick_[4] = {0, 0, 0, 0};
@@ -3955,6 +4417,33 @@ private:
     float lastAlign_ = 0.0f;
     uint64_t lastBlockNs_ = 0;
     std::atomic<float> calCps_{0.0f};                 // measured counts per second of the free-running motor
+#if defined(SKR_DESKTOP)
+    static constexpr uint32_t kPhN = 1024;
+    skrdesk::PhoneEvent phIn_[kPhN];                          // connection thread -> audio
+    std::atomic<uint32_t> phW_{0}, phR_{0};
+    skrdesk::PhoneFifo<512> phHands_, phFades_;
+    skrdesk::PhoneCurve phCurve_;
+    bool phoneHand_ = false;
+    double phClock_ = 0.0, phLen_ = 0.0, phLead_ = 0.0, phT0_ = 0.0, phPrev_ = 0.0, phNs_ = 1.0e9 / 44100.0, phNow_ = 0.0;
+    double phBase_ = 0.0, phSpr_ = 0.0, phTurns_ = 0.0, phFade_ = 0.0, phFadeT_ = 0.0, phFadeTo_ = 0.0, phFadeLen_ = 0.0;
+    struct TouchRec { uint64_t ns = 0; float value = 0.0f; int kind = 0; };
+    static constexpr uint32_t kTouchN = 512;
+    TouchRec deskTouch_[kTouchN];
+    std::atomic<uint32_t> touchW_{0}, touchR_{0};
+    uint64_t touchBlockNs_ = 0;
+    double touchLastClock_ = -1.0, touchInterval_ = 0.0, touchGlide_ = 0.0;
+    double touchArrLast_ = -1.0, touchPktArr_ = -1.0, touchPerPkt_ = 0.0;
+    int touchPktN_ = 0;
+    bool deskTouchSeen_ = false;
+    bool jogFromRing_ = false, jogByTouch_ = false;
+    double touchVel_ = 0.0, touchPred_ = 0.0;                 // finger speed (turns per sample), predicted turns   // the hand on the platter came from a touch (MPC 2 / host)
+    std::atomic<int> mouseHoldReq_{0};
+    bool mouseHold_ = false;
+    std::atomic<float> calFps_{0.0f};                 // measured platter frames per second (the SC6000M's clock)
+    std::atomic<long long> rawFrames_[2] = {{0}, {0}};
+    double platHist_[2][16] = {};
+    int platHistN_[2] = {0, 0};
+#endif
     std::atomic<int> calSign_{1};
     double platWinCounts_[2] = {0.0, 0.0}, platWinStart_[2] = {-1.0, -1.0};
     double platLastClock_[2] = {-1.0, -1.0}, platEma_[2] = {0.0, 0.0}, platCalmSince_[2] = {-1.0, -1.0};
@@ -3985,6 +4474,15 @@ private:
     // The host throws away plugin MIDI and holds the SC6000M's MIDI port itself. SKRATCHA runs inside the MPC
     // process, so it can write into that already open connection. Nothing is installed or changed; it only sends
     // notes / controllers, exactly what a DJ program sends to the SC6000M.
+#if defined(SKR_DESKTOP)
+    static std::string readSmall(const std::string&) { return std::string(); }   // no /proc on the desktop
+    static std::string scanLogPath(const char* file)
+    {
+        const std::string dir = mpc::pluginFolder() + "/SKRATCHA MIDI LOG";
+        skrdesk::makeDirs(dir);
+        return dir + "/" + file;
+    }
+#else
     static std::string readSmall(const std::string& path)
     {
         std::string out; FILE* f = std::fopen(path.c_str(), "r");
@@ -4021,6 +4519,7 @@ private:
         closedir(d);
         return found;
     }
+#endif
     // ---------------------------------------------------------------------------------------------------------
     // controller thread: SKRATCHA's own ALSA sequencer client to the SC6000M.
     //  - finds the SC6000M by name (again after re-plugging) -> AUTO uses it at once
@@ -4040,6 +4539,9 @@ private:
         ledReset();
         clk::time_point nextScan = clk::now(), nextLedRefresh = clk::now(), nextTick = clk::now();
         int calPhase[2] = {0, 0}; clk::time_point calT[2]; long long calA[2] = {0, 0};
+#if defined(SKR_DESKTOP)
+        long long calF[2] = {0, 0};
+#endif
         bool present = false;
         float lastRecal = getNormalised(kRecal);
         bool force[2] = {false, false};              // NEU KALIBRIEREN: the motor runs only for the measurement
@@ -4080,10 +4582,16 @@ private:
                 // read what arrived (wait up to 4 ms for it)
                 if (sq.fd >= 0 && sq.listening)
                 {
+#if defined(SKR_DESKTOP)
+                    // every message keeps its own arrival time (the MIDI callback's), not the time we read it
+                    sq.waitMs = 4;
+                    sq.readMidi([&](uint8_t a, uint8_t b, uint8_t c) { skr::MidiRec r; r.clock = sq.stampNs; r.n = 3; r.b[0] = a; r.b[1] = b; r.b[2] = c; seqRing_.push(r); });
+#else
                     pollfd pfd{sq.fd, POLLIN, 0};
                     ::poll(&pfd, 1, 4);
                     const uint64_t tNs = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                     sq.readMidi([&](uint8_t a, uint8_t b, uint8_t c) { skr::MidiRec r; r.clock = tNs; r.n = 3; r.b[0] = a; r.b[1] = b; r.b[2] = c; seqRing_.push(r); });
+#endif
                 }
                 else std::this_thread::sleep_for(std::chrono::milliseconds(20));
             }
@@ -4118,7 +4626,11 @@ private:
                         if (!force[l]) setText(platInfo_, motorMode ? (wantRun ? "ECHTER MOTOR: LAEUFT" : "ECHTER MOTOR: STEHT") : "TELLER = HAND (OHNE MOTOR)", kPlatInfo);
                     }
                     // measure the free-running speed: 0.9 s spin-up, then 1 s
-                    if (calPhase[l] == 1 && now - calT[l] >= std::chrono::milliseconds(900)) { calA[l] = rawCount_[l].load(); calT[l] = now; calPhase[l] = 2; }
+                    if (calPhase[l] == 1 && now - calT[l] >= std::chrono::milliseconds(900)) { calA[l] = rawCount_[l].load(); calT[l] = now; calPhase[l] = 2;
+#if defined(SKR_DESKTOP)
+                        calF[l] = rawFrames_[l].load();
+#endif
+                    }
                     else if (calPhase[l] == 2 && now - calT[l] >= std::chrono::milliseconds(1000))
                     {
                         const double secs = std::chrono::duration<double>(now - calT[l]).count();
@@ -4126,6 +4638,10 @@ private:
                         calPhase[l] = 0;
                         if (std::fabs(cps) > 1500.0 && std::fabs(cps) < 3300.0)
                         {
+#if defined(SKR_DESKTOP)
+                            const double fps = (double)(rawFrames_[l].load() - calF[l]) / secs;
+                            if (fps > 200.0 && fps < 2000.0) calFps_.store((float)fps);
+#endif
                             calCps_.store((float)std::fabs(cps)); calSign_.store(cps < 0 ? -1 : 1);
                             setText(platInfo_, fmt("MOTOR %.1f U/MIN: TEMPO EXAKT", std::fabs(cps) / 3600.0 * 60.0), kPlatInfo);
                         }
@@ -4192,7 +4708,11 @@ private:
     {
         std::string log;
         auto stamp = [] { char b[16]; std::time_t t = std::time(nullptr); std::strftime(b, sizeof(b), "%H:%M:%S ", std::localtime(&t)); return std::string(b); };
+#if defined(SKR_DESKTOP)
+        auto save = [&] { if (FILE* f = SKR_FOPEN(scanLogPath("sc-motor-befehle.log").c_str(), "w")) { std::fputs(log.c_str(), f); std::fclose(f); } };
+#else
         auto save = [&] { if (FILE* f = std::fopen("/tmp/sc-motor-befehle.log", "w")) { std::fputs(log.c_str(), f); std::fclose(f); } };
+#endif
         auto say = [&](const std::string& m) { log += stamp() + m + "\n"; save(); };
         auto show = [&](const std::string& m) { setText(platInfo_, m, kPlatInfo); };
         auto aborted = [&] { return stopThread_.load() || !diagOn(kStopScan); };
@@ -4257,7 +4777,11 @@ private:
         std::string log;
         auto stamp = [] { char b[16]; std::time_t t = std::time(nullptr); std::strftime(b, sizeof(b), "%H:%M:%S ", std::localtime(&t)); return std::string(b); };
         auto save = [&] {
+#if defined(SKR_DESKTOP)
+            if (FILE* f = SKR_FOPEN(scanLogPath("sc-motor.log").c_str(), "w")) { std::fputs(log.c_str(), f); std::fclose(f); }
+#else
             if (FILE* f = std::fopen("/tmp/sc-motor.log", "w")) { std::fputs(log.c_str(), f); std::fclose(f); }
+#endif
         };
         auto say = [&](const std::string& m) { log += stamp() + m + "\n"; save(); };
         auto show = [&](const std::string& m) { setText(platInfo_, m, kPlatInfo); };
@@ -4318,8 +4842,12 @@ private:
         say(std::string(aborted() ? "ABGEBROCHEN" : "FERTIG") + ". Treffer: " + std::to_string(hits) + hitList);
         show(hits ? "MOTOR TREFFER:" + hitList : std::string(aborted() ? "MOTOR-SUCHE ABGEBROCHEN" : "MOTOR: KEIN TREFFER"));
         const std::string pf = mpc::pluginFolder();
+#if defined(SKR_DESKTOP)
+        if (!pf.empty()) { if (FILE* f = SKR_FOPEN(scanLogPath("MOTOR-SUCHE.txt").c_str(), "w")) { std::fputs(log.c_str(), f); std::fclose(f); } }
+#else
         if (!pf.empty()) { const std::string dir = pf + "/SKRATCHA MIDI LOG"; ::mkdir(dir.c_str(), 0755);
             if (FILE* f = std::fopen((dir + "/MOTOR-SUCHE.txt").c_str(), "w")) { std::fputs(log.c_str(), f); std::fclose(f); } }
+#endif
     }
     static constexpr int kWords = (kNumParams + 63) / 64;
     std::atomic<int> folderTop_{0}, fileTop_{0}, numFolders_{0};

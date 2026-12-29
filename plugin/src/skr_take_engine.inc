@@ -3,6 +3,9 @@
 public:
     // for the shell / the reporter (not the audio thread)
     skrtake::Ring takeRing;
+#if defined(SKR_DESKTOP)
+    skrtake::Ring takeRing2;                             // the same for the plug-in's own MIDI output
+#endif
     std::atomic<bool> takeSend{true};                    // MIDI AUFNAHME on
 private:
     struct TkIn { double t = 0.0; int kind = 0; double v = 0.0, pos = -1.0; };      // kind: a take note number, or 1000 + CC, negative = note off
@@ -58,7 +61,11 @@ private:
         o.b[0] = (uint8_t)a; o.b[1] = (uint8_t)b; o.b[2] = (uint8_t)c; o.setup = setup;
         o.ns = tkNs0_ + (uint64_t)(i / sr_ * 1.0e9); o.sec = clock / sr_; o.bpm = (float)tkBpm_; o.ppq = tkPpq_ >= 0.0 ? tkPpq_ + i / sr_ * tkBpm_ / 60.0 : -1.0;
         tkEcho_.sent(o.b, clock);
+        o.off = i;
         takeRing.push(o);
+#if defined(SKR_DESKTOP)
+        takeRing2.push(o);
+#endif
     }
     void takeHit(int i, int note) { takePut(i, 0x90, note, 100); takePut(i, 0x80, note, 0); }
 

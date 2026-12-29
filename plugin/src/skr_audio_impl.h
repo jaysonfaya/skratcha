@@ -12,6 +12,14 @@
 #pragma GCC diagnostic ignored "-Wshadow"
 #pragma GCC diagnostic ignored "-Wcast-align"
 #endif
+#if defined(SKR_DESKTOP) && defined(_WIN32)
+// desktop Windows: the decoders open files through skrdesk::u8fopen (UTF-8 paths -> _wfopen_s: umlauts work)
+#include <cstdio>
+#include "skr_desktop.h"
+static inline int skr_fopen_s(FILE** f, const char* p, const char* m) { *f = skrdesk::u8fopen(p, m); return *f != nullptr ? 0 : 2; }
+#define fopen_s(f, p, m) skr_fopen_s(f, p, m)
+#define fopen(p, m) skrdesk::u8fopen(p, m)
+#endif
 #define DR_WAV_IMPLEMENTATION
 #define DR_WAV_NO_WCHAR
 #define DR_MP3_IMPLEMENTATION
@@ -24,6 +32,10 @@
 #include "third_party/dr_wav.h"
 #include "third_party/dr_mp3.h"
 #include "third_party/dr_flac.h"
+#if defined(SKR_DESKTOP) && defined(_WIN32)
+#undef fopen_s
+#undef fopen
+#endif
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
