@@ -766,7 +766,10 @@ def main():
                       [(14, 8, 1266, 46), (26, 64, 400, 524), (488, 64, 834, 524), (926, 560, 1252, 594)], br_items)
     brow = Tab("BROWSER", save(br_bg, "sk_bg_browser.png"))
     bpv = br_bg.copy()
-    brow.place(def_text("skPath", 960, 38, 18, "ffffb52e"), P["Path"], 30, 8, 960, 38, name="path")
+    brow.place(def_text("skPath", 800, 38, 18, "ffffb52e"), P["Path"], 30, 8, 800, 38, name="path")
+    on, off, on_i, off_i = key("vocals", 160, 34, "VOCALS", False, "silver")
+    brow.place(def_toggle("skTg_vocals", off, off, 160, 34), P["Vocals"], 838, 10, 160, 34, name="vocals")
+    bpv.alpha_composite(off_i, (838, 10))
     on, off, on_i, off_i = key("back", 124, 34, "ZURUECK", False, "dark")
     brow.place(def_toggle("skTg_back", off, off, 124, 34), P["Folder Back"], 1136, 10, 124, 34, name="back")
     bpv.alpha_composite(off_i, (1136, 10))
@@ -878,7 +881,7 @@ def main():
     # ================= HILFE: scratching without a controller / SC6000M + calibration / MIDI helper =================
     help_ = Tab("HILFE", save(Image.new("RGB", (W, H), (14, 14, 15)), "sk_bg_black.png"))
     def help_is(i):
-        return "IndexedEnabling/%d/3/Parameter %d" % (i, P["Help Page"])
+        return "IndexedEnabling/%d/4/Parameter %d" % (i, P["Help Page"])
     pages = []
     def help_page(i, panels, wells, items):
         bg = V.flat_bg(panels, wells, items)
@@ -957,11 +960,33 @@ def main():
         help_.place(def_text("skScLine", 570, 34, 18, "ffe8e9ec"), P["Midi Line %d" % (i + 1)], 672, 126 + i * 38, 570, 34, name="ml%d" % i); cond(help_, help_is(2))
     htxt("skScStat", "Midi Stats", 672, 462, 570, 40, 18, "ffffb52e", 2)
     htxt("skScFile", "Midi File", 672, 510, 570, 40, 16, "ffd8dade", 2)
+    # ---- page 4: scratches as MIDI ----
+    def h3(S):
+        fT, fB, fM, fS = font(F_BOLD, big * S), font(F_BOLD, mid * S), font(F_MED, mid * S), font(F_MED, sml * S)
+        it = [(40 * S, 84 * S, "SCRATCHES ALS MIDI AUFNEHMEN", fT, "la", S), (680 * S, 84 * S, "BEARBEITEN: WAS IST WAS", fT, "la", S)]
+        for k, (a_, b_) in enumerate([("1. EINMAL EINSTELLEN", "PREFERENCES > MIDI: SKRATCHA EIN"), ("2. DIESE SPUR", "MIDI-EINGANG: GLOBAL"), ("3. REC", "UND SCRATCHEN")]):
+            it += [(40 * S, (252 + k * 32) * S, a_, fB, "la", 0), (276 * S, (252 + k * 32) * S, b_, fM, "la", 0)]
+        it += [(40 * S, 366 * S, "ODER DEN LETZTEN TAKE ALS MIDI-DATEI:", fB, "la", 0),
+               (40 * S, 582 * S, "ORDNER: MPC DOCUMENTS / SKRATCHA MIDI", fS, "la", 0)]
+        rows = [("NOTE 96", "HAND AUF DER PLATTE (LAENGE)"), ("PITCH BEND", "BEWEGUNG, GERADE = STEHT"), ("CC 16", "STELLE IM SAMPLE"),
+                ("NOTE 97", "CUT (LAENGE)"), ("CC 8", "CROSSFADER A - B"), ("104 - 111", "SAMPLE 1 - 8"), ("98 / 99", "START / STOP"),
+                ("100 / 101", "DECK A / DECK B"), ("102 / 103", "CUE / REVERSE"), ("112 / 113", "33 / 45"), ("NOTE 114", "SLIP"), ("CC 14 / 15", "PITCH / VOLUME")]
+        for k, (a_, b_) in enumerate(rows):
+            it += [(680 * S, (130 + k * 39) * S, a_, fB, "la", 0), (860 * S, (130 + k * 39) * S, b_, fM, "la", 0)]
+        return it
+    hp3 = help_page(3, [((14, 66, 626, 614), ""), ((640, 66, 1266, 614), "")], [(36, 188, 604, 238), (36, 518, 604, 568)], h3)
+    H3 = (help_is(3),)
+    toggle(help_, hp3, "Midi Record", "takesend", "MIDI-AUFNAHME", 40, 120, 560, 58, "silver", H3, on_prev=True)
+    htxt("skHTake", "Take Info", 40, 190, 560, 46, 19, "ffffb52e", 3)
+    toggle(help_, hp3, "Take Save", "takesave", "TAKE SPEICHERN", 40, 402, 340, 66, "silver", H3, momentary=True)
+    toggle(help_, hp3, "Take Clear", "takeclear", "LOESCHEN", 392, 402, 208, 66, "dark", H3, momentary=True)
+    htxt("skHTakeF", "Take File", 40, 520, 560, 46, 19, "ffffb52e", 3)
     # the page keys stand above all pages
-    segments(help_, pages, "Help Page", ["SCRATCHEN", "SC6000M", "MIDI-HELFER"], 14, 8, 412, 50, gap=8, style="silver")
+    segments(help_, pages, "Help Page", ["SCRATCHEN", "SC6000M", "MIDI-HELFER", "MIDI-AUFNAHME"], 14, 8, 307, 50, gap=8, style="silver")
     for i, (pg, lines) in enumerate(zip(pages, [[(320, 421, "TOUCH OK - KEIN FINGER"), (960, 421, "STRIP: PITCH BEND - LOSGELASSEN")],
                                                [(320, 149, "SC6000M VERBUNDEN"), (960, 149, "MOTOR 33.3 U/MIN: TEMPO EXAKT")],
-                                               [(320, 242, "NOCH 6 S, DANN WEITER"), (957, 482, "MSG 1240  88/S")]])):
+                                               [(320, 242, "NOCH 6 S, DANN WEITER"), (957, 482, "MSG 1240  88/S")],
+                                               [(320, 213, "TAKE: 8.4 S, 21 SCRATCHES")]])):
         for x_, y_, t_ in lines:
             ImageDraw.Draw(pg).text((x_, y_), t_, font=font(F_TIT, 19), fill=AMBER, anchor="mm")
         pg.convert("RGB").save(os.path.join(PREV, "preview_help%d.png" % i))

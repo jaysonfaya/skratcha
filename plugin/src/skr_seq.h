@@ -39,13 +39,15 @@ struct PortInfo
 struct Subscribe { Addr sender, dest; unsigned int voices, flags; unsigned char queue, pad[3]; char reserved[64]; };
 
 #define SKR_SEQ_CLIENT_ID        _IOR('S', 0x01, int)
+#define SKR_SEQ_GET_CLIENT       _IOWR('S', 0x10, skrseq::ClientInfo)
+#define SKR_SEQ_SET_CLIENT       _IOW('S', 0x11, skrseq::ClientInfo)
 #define SKR_SEQ_CREATE_PORT      _IOWR('S', 0x20, skrseq::PortInfo)
 #define SKR_SEQ_SUBSCRIBE        _IOW('S', 0x30, skrseq::Subscribe)
 #define SKR_SEQ_NEXT_CLIENT      _IOWR('S', 0x51, skrseq::ClientInfo)
 #define SKR_SEQ_NEXT_PORT        _IOWR('S', 0x52, skrseq::PortInfo)
 
 enum : unsigned char { kNoteOn = 6, kNoteOff = 7, kController = 10, kQueueDirect = 253 };
-enum : unsigned { kCapRead = 1u << 0, kCapWrite = 1u << 1, kCapSubsRead = 1u << 5, kCapSubsWrite = 1u << 6,
+enum : unsigned { kCapRead = 1u << 0, kCapWrite = 1u << 1, kCapSubsRead = 1u << 5, kCapSubsWrite = 1u << 6, kCapNoExport = 1u << 7,
                   kTypeMidiGeneric = 1u << 1, kTypeApplication = 1u << 20, kLenVariable = 1u << 2, kLenMask = 3u << 2 };
 
 struct Client
@@ -67,8 +69,8 @@ struct Client
         if (::ioctl(fd, SKR_SEQ_CLIENT_ID, &me) < 0) { log += "CLIENT_ID fehlgeschlagen\n"; close(); return false; }
         PortInfo p; std::memset(&p, 0, sizeof(p));
         p.addr.client = (unsigned char)me;
-        std::strncpy(p.name, "SKRATCHA", sizeof(p.name) - 1);
-        p.capability = kCapRead | kCapSubsRead | kCapWrite | kCapSubsWrite;
+        std::strncpy(p.name, "SKR-SC6000M", sizeof(p.name) - 1);
+        p.capability = kCapRead | kCapSubsRead | kCapWrite | kCapSubsWrite | kCapNoExport;   // not in the MPC's MIDI list
         p.type = kTypeMidiGeneric | kTypeApplication;
         if (::ioctl(fd, SKR_SEQ_CREATE_PORT, &p) < 0) { log += "CREATE_PORT fehlgeschlagen\n"; close(); return false; }
         myPort = p.addr.port;
@@ -180,6 +182,46 @@ struct Client
             }
         }
         return frames;
+    }
+};
+
+// the recording output: a client + port with the plugin's name; whoever listens to it (the MPC: Preferences > MIDI)
+// gets the scratches as MIDI
+struct Out
+{
+    int fd = -1, me = -1, port = -1;
+    ~Out() { close(); }
+    void close() { if (fd >= 0) ::close(fd); fd = -1; }
+    bool open(const char* name)
+    {
+        close();
+        fd = ::open("/dev/snd/seq", O_RDWR | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) return false;
+        if (::ioctl(fd, SKR_SEQ_CLIENT_ID, &me) < 0) { close(); return false; }
+        ClientInfo c; std::memset(&c, 0, sizeof(c)); c.client = me;
+        if (::ioctl(fd, SKR_SEQ_GET_CLIENT, &c) >= 0) { std::memset(c.name, 0, sizeof(c.name)); std::strncpy(c.name, name, sizeof(c.name) - 1); ::ioctl(fd, SKR_SEQ_SET_CLIENT, &c); }
+        PortInfo p; std::memset(&p, 0, sizeof(p));
+        p.addr.client = (unsigned char)me;
+        std::strncpy(p.name, name, sizeof(p.name) - 1);
+        p.capability = kCapRead | kCapSubsRead;
+        p.type = kTypeMidiGeneric | kTypeApplication;
+        p.midi_channels = 16;
+        if (::ioctl(fd, SKR_SEQ_CREATE_PORT, &p) < 0) { close(); return false; }
+        port = p.addr.port;
+        return true;
+    }
+    bool send(const uint8_t* b)
+    {
+        Event e; std::memset(&e, 0, sizeof(e));
+        e.queue = kQueueDirect;
+        e.source.client = (unsigned char)me; e.source.port = (unsigned char)port;
+        e.dest.client = 254; e.dest.port = 253;                       // everybody who listens
+        const int st = b[0] & 0xF0, ch = b[0] & 15;
+        if (st == 0x90 || st == 0x80) { e.type = st == 0x90 && b[2] ? kNoteOn : kNoteOff; e.data.note.channel = (unsigned char)ch; e.data.note.note = b[1]; e.data.note.velocity = b[2]; }
+        else if (st == 0xB0) { e.type = kController; e.data.control.channel = (unsigned char)ch; e.data.control.param = b[1]; e.data.control.value = b[2]; }
+        else if (st == 0xE0) { e.type = 13; e.data.control.channel = (unsigned char)ch; e.data.control.value = (b[1] | (b[2] << 7)) - 8192; }
+        else return false;
+        return ::write(fd, &e, sizeof(e)) == (ssize_t)sizeof(e);
     }
 };
 } // namespace skrseq

@@ -46,6 +46,8 @@
 #include "skr_record.h"
 #include "skr_feed.h"
 #include "skr_midimon.h"
+#include "skr_take.h"            // scratches as MIDI
+#include "skr_vocals.h"          // vocal search
 #include "skr_helper.h"
 #include "skr_seq.h"
 #include "skr_lang.h"
@@ -69,9 +71,14 @@
 #include <ctime>
 #include <cstdio>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifndef SKR_FOPEN
+#define SKR_FOPEN std::fopen
+#endif
 
 #ifndef SKRATCHA_LIVE_AUTOMATABLE
 #define SKRATCHA_LIVE_AUTOMATABLE 0   // 1: report the live display values as automatable parameters
@@ -192,6 +199,11 @@ public:
         kRecal,             // tap: measure the SC6000M motor speed again
         kTouchInfo, kStripInfo, kScInfo,    // status texts on the HELP page
         kHelpPage,
+        // ---- 3.1: scratches as MIDI, vocal search ----
+        kTakeSend,          // MIDI AUFNAHME: what is played on the screen goes out as MIDI
+        kTakeSave, kTakeClear,                    // taps: the last take as a MIDI file / forget it
+        kTakeInfo, kTakeFile,
+        kVocals,            // tap: browser shows every vocal of all drives
         kNumParams
     };
 
@@ -204,7 +216,7 @@ public:
         i.name = "SKRATCHA";
         i.vendor = "JJ DA PLUG";
         i.uniqueId = MPC_FOURCC('J', 'J', 's', 'K');   // == "uid" in plugin.json
-        i.version = 3000;
+        i.version = 3100;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -425,7 +437,12 @@ public:
         addParam(fixed(choiceParam("stripin", "Strip Input", {"AUTO", "NOTE STRUM"}, 0)));
         addParam(fixed(boolParam("recal", "Recalibrate", false)));
         text("touchinfo", "Touch Info"); text("stripinfo", "Strip Info"); text("scinfo", "Controller Info");
-        addParam(fixed(choiceParam("helppage", "Help Page", {"SCRATCHEN", "SC6000M", "MIDI-HELFER"}, 0)));
+        addParam(fixed(choiceParam("helppage", "Help Page", {"SCRATCHEN", "SC6000M", "MIDI-HELFER", "MIDI-AUFNAHME"}, 0)));
+        addParam(fixed(boolParam("takesend", "Midi Record", true)));
+        addParam(fixed(boolParam("takesave", "Take Save", false)));
+        addParam(fixed(boolParam("takeclear", "Take Clear", false)));
+        text("takeinfo", "Take Info"); text("takefile", "Take File");
+        addParam(fixed(boolParam("vocals", "Vocals", false)));
         if (numParams() != kNumParams) mpc::log("SKRATCHA: parameter count mismatch %d %d", numParams(), (int)kNumParams);
 
         deckP_[0] = {kPlay, kSpeed, kPitch, kPitchRange, kStart, kBrake, kFader, kReverse, kLoop, kAngle, kCutLed, kStrobe, kASlot, kAStyle, kAVol, kAName, kANames};
@@ -459,6 +476,8 @@ public:
         if (scanner_.joinable()) scanner_.join();
         if (motor_.joinable()) motor_.join();
         if (toucher_.joinable()) toucher_.join();
+        if (taker_.joinable()) taker_.join();
+        if (vocal_.joinable()) vocal_.join();
         for (int d = 0; d < 2; ++d)
             for (int s = 0; s < kSlots; ++s)
             {
@@ -509,6 +528,8 @@ public:
             loader_ = std::thread([this] { loaderLoop(); });
             worker_ = std::thread([this] { reporterLoop(); });
             motor_ = std::thread([this] { motorLoop(); });
+            taker_ = std::thread([this] { takeLoop(); });
+            vocal_ = std::thread([this] { vocalLoop(); });
             toucher_ = std::thread([this] { while (!stopThread_.load()) touch_.service(); touch_.close(); });
         }
     }
@@ -525,6 +546,7 @@ public:
         stripCount_ = 0; strumRun_ = false; noteOff_ = 0;
         cutHeld_ = false; setCueHeld_ = false; padHold_ = false; releasePending_ = 0;
         for (Deck& D : deck_) { D.handActive = false; D.handVel = D.vel; }
+        takeReset();
         levelGain_ = mpc::dsp::dbToGain(get(kLevel));
         activeDeck_ = mpc::clamp(getInt(kDeck), 0, 1);
         // a loaded state or program shows its slots without "firing" them, and does not start a lesson's set-up
@@ -630,6 +652,8 @@ public:
             if (getBool(kHoldLatch)) { padHold_ = true; grab(kSrcPad); anchorSrc_ = kSrcPad; D.rawTarget = D.handTarget = D.x; D.interpLeft = 0; }
             else { padHold_ = false; if (D.handActive && handSrc_ == kSrcPad) letGo(D); }
         }
+        tkAt_ = 0;
+        takeBlock(ctx);
         readBlockParams(ctx.numFrames);
         eventClock_ = blockClock_;
         pollParamHands(ctx.numFrames);
@@ -650,6 +674,7 @@ public:
             if ((ev.data[0] & 0xF0) == 0xB0 && (ev.data[1] == 54 || ev.data[1] == 55)) platFrames_.fetch_add(1, std::memory_order_relaxed);
             { skr::MidiRec r; r.clock = (uint64_t)eventClock_; r.n = ev.size; r.b[0] = ev.data[0]; r.b[1] = ev.data[1]; r.b[2] = ev.data[2]; midiRing_.push(r); }
             if (seqActive_ && hostFromSc(ev)) continue;
+            if (takeMidi(ev)) continue;
             watchHostSc(ev);
             if (scEvent(ev, false)) continue;
             if (platterEvent(ev)) continue;
@@ -658,7 +683,17 @@ public:
             const bool own = ev.isPitchBend() || ((ev.isNoteOn() || ev.isNoteOff()) && ev.note() >= padBase_ && ev.note() < padBase_ + 16);
             if (!own && platFollowOn_ && ctrlKnown(ev)) continue;
             if (!own && midiMonOn_ && !platFollowOn_) continue;
-            handleMidi(ev);
+            {
+                // the host records its own pads and the strip: they are not sent again
+                const TakeMute mute(tkMute_);
+                const bool cut = cutHeld_, hold = padHold_;
+                tkAt_ = ev.sampleOffset;
+                takeChanges(tkAt_, true);
+                handleMidi(ev);
+                if (cutHeld_ && !cut) tkCutHost_ = true;
+                if (padHold_ && !hold) tkHoldHost_ = true;
+                takeChanges(tkAt_, false);
+            }
         }
         render(ctx, pos, ctx.numFrames);
         blockClock_ += ctx.numFrames;
@@ -834,9 +869,11 @@ public:
             else if (i == 0 && files_.empty() && !listing_.load()) out = "(KEINE SOUNDS HIER)";
             return true;
         }
+        if (index == kTakeInfo) { out = takeInfo_; return true; }
+        if (index == kTakeFile) { out = takeFile_; return true; }
         if (index == kBrPath)
         {
-            out = cwd_.empty() ? std::string("ALLE LAUFWERKE") : cwd_;
+            out = cwd_.empty() ? std::string("ALLE LAUFWERKE") : cwd_ == "@voc" ? std::string("VOCALS (ALLE LAUFWERKE)") : cwd_;
             if (out.size() > 31) out = "..." + out.substr(out.size() - 28);
             return true;
         }
@@ -1008,7 +1045,7 @@ private:
         double savedX = 0.0;
     };
 
-    enum Source { kSrcNone = 0, kSrcPitchBend, kSrcModWheel, kSrcScratch, kSrcJog, kSrcPad, kSrcHelper, kSrcTouch, kSrcNotes };
+    enum Source { kSrcNone = 0, kSrcPitchBend, kSrcModWheel, kSrcScratch, kSrcJog, kSrcPad, kSrcHelper, kSrcTouch, kSrcNotes, kSrcTake };
 
     // ---------------------------------------------------------------------------------------------------------
     void buildPrograms()
@@ -1216,6 +1253,7 @@ private:
             D.catchCoef = 1.0 - std::exp(-1.0 / std::max(1.0, catchBase * St.catchMul));
             double tau = std::max(8.0, tauBase * St.mass);
             if (scActive() && handSrc_ == kSrcJog) tau = std::max(8.0, 0.0012 * sr_);   // SC6000M platter: 1.2 ms
+            if (d == activeDeck_ && handSrc_ == kSrcTake) tau = std::max(8.0, skrtake::kTau * sr_);   // a take: its line is smooth already
             D.springK = 1.0 / (tau * tau);
             D.springD = 2.0 / tau;
             D.samplesPerRev = fileSr / (kRevPerSecond33 * St.rpm / 33.333);
@@ -1386,6 +1424,8 @@ private:
         const Record* old = D.slot[D.cur];
         if (old != nullptr) { D.xOldRec = old; D.xOld = D.x; D.xfade = 1.0f; }
         D.cur = s;
+        if (tkOut_) tkJump_ = true;
+        if (!tkMute_ && d == activeDeck_) takeHit(tkAt_, skrtake::kSample + s);
         if (D.handActive) letGo(D);
         placeAt(D, D.cue[s]);
         if (fireMode_ == 1)
@@ -1417,7 +1457,7 @@ private:
             const double idle = (double)idleSamples_ / sr_;
             const bool platterIsMotor = platFollowOn_ && handSrc_ == kSrcJog && !(scActive() && getInt(kPlatMode) == 0);
             if (platterIsMotor) { /* the real platter is the motor: the record stays where it is */ }
-            else if (handSrc_ == kSrcTouch || handSrc_ == kSrcNotes) { /* exact: touchHand() / the note offs let go */ }
+            else if (handSrc_ == kSrcTouch || handSrc_ == kSrcNotes || handSrc_ == kSrcTake) { /* exact: touchHand() / the note offs let go */ }
             // HAND: the platter only reports while it moves; 40 ms without a step = the hand has let go
             else if (platFollowOn_ && handSrc_ == kSrcJog) { if (idle > 0.040) letGo(D); }
             else if (handSrc_ == kSrcPitchBend) { if (idle > stripTimeout()) { if (releaseMode_ != 1) stripLost_ = true; letGo(D); } }
@@ -1571,6 +1611,7 @@ private:
 
     void letGo(Deck& D)
     {
+        const TakeMute mute(tkMute_);                    // SLIP / LIVE jump back by themselves, also when a take plays
         const bool helper = handSrc_ == kSrcHelper;
         D.handActive = false;
         if (&D == &deck_[activeDeck_]) { handSrc_ = kSrcNone; releasePending_ = 0; }
@@ -2067,6 +2108,11 @@ private:
     void jumpTo(Deck& D, double pos)
     {
         const Record* r = recOf(D);
+        if (&D == &deck_[activeDeck_])
+        {
+            if (tkOut_) tkJump_ = true;
+            if (!tkMute_ && r != nullptr && r->length > 0 && !D.live) { takePos(tkAt_, pos, *r); takeHit(tkAt_, skrtake::kCue); }
+        }
         if (r != nullptr) { D.xOldRec = r; D.xOld = D.x; D.xfade = 1.0f; }
         placeAt(D, pos);
     }
@@ -2083,6 +2129,7 @@ private:
 
         for (int i = from; i < to; ++i)
         {
+            takeSample(i);
             if (releasePending_ > 0 && --releasePending_ == 0) letGo(act);
             float outL = 0.0f, outR = 0.0f, retL = 0.0f, retR = 0.0f;
             for (int d = 0; d < 2; ++d)
@@ -2156,6 +2203,9 @@ private:
             if (R) R[i] = orr;
         }
     }
+
+    // ---- scratches as MIDI ----
+#include "skr_take_engine.inc"
 
     void refreshMotors()
     {
@@ -2389,6 +2439,7 @@ private:
         std::lock_guard<std::mutex> lk(textMutex_);
         const int i = getInt(kBrFile) - 1;
         if (i < 0 || i >= (int)files_.size() || filesDir_.empty()) return std::string();
+        if (filesDir_[0] == '@') return files_[(size_t)i];          // vocal list: whole paths
         return filesDir_ + "/" + files_[(size_t)i];
     }
 
@@ -2436,6 +2487,7 @@ private:
             for (const DirEntry& e : r) if (e.path == path) return;
             DirEntry e; e.name = label; e.path = path; e.kind = 2; r.push_back(e);
         };
+        { DirEntry e; e.name = "VOCALS (ALLE LAUFWERKE)"; e.path = "@voc"; e.kind = 2; r.push_back(e); }
         add("SKRATCHA SAMPLES", builtInDir_);
         const std::string pf = mpc::pluginFolder();
         if (!pf.empty()) add("MY SAMPLES (PLUGIN)", pf + "/My Samples");
@@ -2483,6 +2535,17 @@ private:
             std::lock_guard<std::mutex> lk(textMutex_);
             rootPaths_ = rp;
         }
+        else if (cwd == "@voc")
+        {
+            DirEntry up; up.kind = 0; up.name = ".."; up.path = "@voc"; list.push_back(up);
+            vocalWanted_.store(true);
+            std::lock_guard<std::mutex> lk(vocMutex_);
+            for (int c = 0; c < skrvoc::kNumCats; ++c)
+            {
+                int n = 0; for (const skrvoc::Item& it : voc_) if (c == 0 || it.cat == c) ++n;
+                DirEntry e; e.name = std::string(skrvoc::catName(c)) + " (" + std::to_string(n) + ")"; e.path = "@voc/" + std::to_string(c); e.kind = 2; list.push_back(e);
+            }
+        }
         else
         {
             DirEntry up; up.kind = 0; up.name = ".."; up.path = cwd; list.push_back(up);
@@ -2527,6 +2590,15 @@ private:
             bump(kBrInfo);
         };
         if (path.empty()) { publish(false); return; }
+        if (path[0] == '@')
+        {
+            vocalWanted_.store(true);
+            const int c = path.size() > 5 ? std::atoi(path.c_str() + 5) : 0;
+            { std::lock_guard<std::mutex> lk(vocMutex_); for (const skrvoc::Item& it : voc_) if ((c == 0 || it.cat == c) && (int)names.size() < kMaxEntries) names.push_back(it.path); }
+            filesDeep_ = deep;
+            publish(vocBusy_.load());
+            return;
+        }
         std::vector<std::string> here;
         listWavs(path, here);
         for (const std::string& w : here) { names.push_back(fileOf(w)); if ((int)names.size() >= kMaxEntries) break; }
@@ -2559,6 +2631,200 @@ private:
         bump(kBrInfo); bump(kBrFolderName); bump(kBrPath);
     }
 
+    // ---- the vocal index: every drive once, slowly, in the background; kept in a file so it is there at once next time ----
+    std::string vocFile() { const std::string pf = mpc::pluginFolder(); return pf.empty() ? std::string() : pf + "/vocals.txt"; }
+
+    void vocalLoop()
+    {
+        lowPriority();
+        bool loaded = false, done = false;
+        while (!stopThread_.load())
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(40));
+            if (vocAgain_.exchange(false)) done = false;
+            if (!vocalWanted_.exchange(false) || done) continue;
+            vocOpened_.store(true);
+            if (!loaded)
+            {
+                loaded = true;
+                std::vector<skrvoc::Item> v;
+                const std::string fn = vocFile();
+                if (FILE* f = fn.empty() ? nullptr : SKR_FOPEN(fn.c_str(), "rb"))
+                {
+                    char line[4200];
+                    while (std::fgets(line, sizeof(line), f) != nullptr)
+                    {
+                        std::string l = line; while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+                        if (l.size() > 2 && l[0] >= '1' && l[0] <= '6') { skrvoc::Item it; it.cat = l[0] - '0'; it.path = l.substr(2); v.push_back(it); }
+                    }
+                    std::fclose(f);
+                }
+                if (!v.empty()) { { std::lock_guard<std::mutex> lk(vocMutex_); voc_.swap(v); } vocNews_.store(true); }
+            }
+            vocBusy_.store(true);
+            vocalScan();
+            vocBusy_.store(false);
+            vocNews_.store(true);
+            done = true;
+        }
+    }
+
+    void vocalScan()
+    {
+        bool had; { std::lock_guard<std::mutex> lk(vocMutex_); had = !voc_.empty(); }
+        std::vector<skrvoc::Item> found;
+        std::set<std::string> seen;
+        auto last = std::chrono::steady_clock::now(); size_t shown = 0;
+        auto label = [](const std::string& p) { std::string n = fileOf(p); for (char& c : n) c = (char)std::tolower((unsigned char)c); return n; };
+        std::vector<DirEntry> rs = roots();
+        for (const DirEntry& root : rs)
+        {
+            if (root.path.empty() || root.path[0] == '@' || root.path == "/") continue;
+            const bool own = root.path == builtInDir_;
+            std::vector<std::pair<std::string, int>> q{{std::string(), 0}};
+            for (size_t i = 0; i < q.size() && found.size() < 40000; ++i)
+            {
+                if (stopThread_.load()) return;
+                const std::string rel = q[i].first; const int depth = q[i].second;
+                const std::string dir = rel.empty() ? root.path : root.path + "/" + rel;
+                if (!seen.insert(dirKey(dir)).second) continue;                     // the same drive under two names
+                std::vector<std::string> w;
+                listWavs(dir, w);
+                for (const std::string& f : w)
+                {
+                    const std::string fn = fileOf(f);
+                    auto has = [&](const char* w2) { return fn.find(w2) != std::string::npos; };
+                    const int c = own ? (has("BREAK") || has("STAB") || has("HORN") || has("BASS") || has("TONE") ? 0 : (int)skrvoc::kScratch) : skrvoc::classify(rel, fileOf(f));
+                    if (c > 0) { skrvoc::Item it; it.path = f; it.cat = c; found.push_back(it); }
+                }
+                if (depth < 12 && q.size() < 200000)
+                    for (const std::string& d : subDirs(dir)) if (!skrvoc::skipDir(d)) q.push_back({rel.empty() ? d : rel + "/" + d, depth + 1});
+                if ((i & 7) == 7) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                const auto now = std::chrono::steady_clock::now();
+                if (!had && found.size() != shown && now - last > std::chrono::milliseconds(700))
+                { { std::lock_guard<std::mutex> lk(vocMutex_); voc_ = found; } shown = found.size(); last = now; vocNews_.store(true); }
+            }
+        }
+        std::stable_sort(found.begin(), found.end(), [&](const skrvoc::Item& a, const skrvoc::Item& b) { return label(a.path) < label(b.path); });
+        const std::string fn = vocFile();
+        if (FILE* f = fn.empty() ? nullptr : SKR_FOPEN(fn.c_str(), "wb"))
+        {
+            for (const skrvoc::Item& it : found) std::fprintf(f, "%d %s\n", it.cat, it.path.c_str());
+            std::fclose(f);
+        }
+        std::lock_guard<std::mutex> lk(vocMutex_);
+        voc_.swap(found);
+    }
+
+    static std::string dirKey(const std::string& p)
+    {
+#if defined(SKR_DESKTOP)
+        std::string k = p; for (char& c : k) c = c == '\\' ? '/' : (char)std::tolower((unsigned char)c);
+        std::string o; for (char c : k) if (!(c == '/' && !o.empty() && o.back() == '/')) o += c;
+        return o;
+#else
+        struct stat st; if (stat(p.c_str(), &st) != 0) return p;
+        return std::to_string((unsigned long long)st.st_dev) + ":" + std::to_string((unsigned long long)st.st_ino);
+#endif
+    }
+
+    std::mutex vocMutex_;
+    std::vector<skrvoc::Item> voc_;
+    std::atomic<bool> vocalWanted_{false}, vocBusy_{false}, vocNews_{false}, vocOpened_{false}, vocAgain_{false};
+
+    // ---- thread: sends what was scratched as MIDI (MPC: own port "SKRATCHA"), keeps the last take for the MIDI file ----
+    skrtake::Take take_;
+    std::mutex takeMutex_;
+    std::atomic<bool> takeSaveReq_{false}, takeClearReq_{false};
+    std::string takeInfo_ = "BEREIT - EINFACH SCRATCHEN", takeFile_;
+
+    void takeLoop()
+    {
+        int tick = 0; size_t shownN = (size_t)-1; int shownState = -1;
+#if !defined(SKR_DESKTOP)
+        skrseq::Out port; bool open = false; int retry = 0;
+#endif
+        while (!stopThread_.load())
+        {
+            std::this_thread::sleep_for(std::chrono::microseconds(700));
+            const bool want = getBool(kTakeSend);
+            takeSend.store(want, std::memory_order_relaxed);
+#if !defined(SKR_DESKTOP)
+            if (want && !open && --retry <= 0) { open = port.open("SKRATCHA"); retry = 4000; }
+            else if (!want && open) { port.close(); open = false; retry = 0; }
+            // one block later, evenly: the notes keep their own time, not the time of the audio block
+            const uint64_t wait = (uint64_t)((double)maxBlock_ / sr_ * 1.0e9);
+            while (const skrtake::Out* o = takeRing.front())
+            {
+                const uint64_t now = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (now < o->ns + wait) break;
+                if (open) port.send(o->b);
+                { std::lock_guard<std::mutex> lk(takeMutex_); take_.add(*o); }
+                takeRing.pop();
+            }
+#endif
+            if (takeClearReq_.exchange(false)) { { std::lock_guard<std::mutex> lk(takeMutex_); take_.clear(); } setText(takeFile_, "", kTakeFile); }
+            if (takeSaveReq_.exchange(false)) setText(takeFile_, takeSaveFile(), kTakeFile);
+            if (++tick % 200 != 0) continue;
+            size_t n; double sec; int hands;
+            { std::lock_guard<std::mutex> lk(takeMutex_); n = take_.size(); sec = take_.seconds(); hands = take_.hands(); }
+#if !defined(SKR_DESKTOP)
+            const int state = !want ? 0 : open ? 2 : 1;
+#else
+            const int state = !want ? 0 : 2;
+#endif
+            if (n == shownN && state == shownState) continue;
+            shownN = n; shownState = state;
+            char b[64];
+            if (state == 0) std::snprintf(b, sizeof(b), "AUS");
+            else if (n == 0) std::snprintf(b, sizeof(b), "%s", state == 1 ? "KEIN MIDI-PORT, DATEI GEHT" : "BEREIT - EINFACH SCRATCHEN");
+            else std::snprintf(b, sizeof(b), "TAKE: %.1f S, %d SCRATCHES", sec, hands);
+            setText(takeInfo_, b, kTakeInfo);
+        }
+    }
+
+public:
+    std::vector<uint8_t> takeMidiFile() { std::lock_guard<std::mutex> lk(takeMutex_); return take_.midiFile(); }
+    void takeKeep(const skrtake::Out& o) { std::lock_guard<std::mutex> lk(takeMutex_); take_.add(o); }
+private:
+    // "MPC Documents/SKRATCHA MIDI" on the first drive that has it, otherwise next to the recordings
+    std::string takeSaveFile()
+    {
+        const std::vector<uint8_t> f = takeMidiFile();
+        if (f.empty()) return "NOCH KEIN TAKE";
+        char stamp[32]; const std::time_t now = std::time(nullptr);
+        std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H%M%S", std::localtime(&now));
+        std::vector<std::string> dirs;
+#if !defined(SKR_DESKTOP) && !defined(_WIN32)
+        for (const char* pat : {"/media/*/MPC Documents", "/nvme/MPC Documents", "/sdcard/MPC Documents"})
+        {
+            glob_t g;
+            if (glob(pat, 0, nullptr, &g) == 0) { for (size_t i = 0; i < g.gl_pathc; ++i) dirs.push_back(g.gl_pathv[i]); globfree(&g); }
+        }
+#endif
+        const std::string pf = mpc::pluginFolder();
+        if (!pf.empty()) dirs.push_back(pf);
+        for (const std::string& d : dirs)
+        {
+            const std::string dir = d + "/SKRATCHA MIDI", p = dir + "/SKRATCHA " + stamp + ".mid";
+            makeDir(dir);
+            if (FILE* fp = SKR_FOPEN(p.c_str(), "wb"))
+            {
+                const bool ok = std::fwrite(f.data(), 1, f.size(), fp) == f.size();
+                if (std::fclose(fp) == 0 && ok) return std::string("SKRATCHA ") + stamp + ".mid";
+            }
+        }
+        return "SPEICHERN GEHT NICHT";
+    }
+    static void makeDir(const std::string& d)
+    {
+#if defined(SKR_DESKTOP)
+        skrdesk::makeDirs(d);
+#else
+        ::mkdir(d.c_str(), 0775);
+#endif
+    }
+
     static void lowPriority()
     {
 #if defined(__linux__)
@@ -2573,7 +2839,8 @@ private:
         while (!stopThread_.load())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            if (rescanRequested_.exchange(false)) { listReq_.store(true); rescanDone_.store(true); }
+            if (vocNews_.exchange(false)) { std::string c; { std::lock_guard<std::mutex> lk(textMutex_); c = cwd_; if (c != "@voc" && filesWant_[0] == '@') filesReq_.store(true); } if (c == "@voc") listReq_.store(true); }
+            if (rescanRequested_.exchange(false)) { if (vocOpened_.load()) vocalWanted_.store(true); vocAgain_.store(true); listReq_.store(true); rescanDone_.store(true); }
             if (listReq_.exchange(false)) listCurrent();
             if (filesReq_.exchange(false)) listFiles();
         }
@@ -3236,6 +3503,8 @@ private:
         int idleD = 0, idleF = 0;
         int lastDirsVer = -1, lastSub = -1;
         float lastRecTap = getNormalised(kRecTap);
+        float flingD = 0.0f, flingF = 0.0f, lastVoc = getNormalised(kVocals), lastTkSave = getNormalised(kTakeSave), lastTkClear = getNormalised(kTakeClear);
+        bool rowsOnly = false;
         int lastGrabSeen = 0, lastLiveLed = -1, lastRecLed = -1, lastMeter = -1, feedStale = 0;
         int dip[3] = {0, 0, 0}, shown[3] = {-1, -1, -1}, lastLab[3][kNumStyles], dipPhase[3] = {0, 0, 0};
         for (auto& row : lastLab) for (int& v : row) v = -2;
@@ -3288,10 +3557,21 @@ private:
             auto swipe = [&](int param, float& lastV, float& acc, int& idle, std::atomic<int>& top, int count, int* bumpBase)
             {
                 const float v = getNormalised(param);
-                if (std::fabs(v - lastV) > 1e-5f)
+                float& vel = param == kFileScroll ? flingF : flingD;
+                const bool moved = std::fabs(v - lastV) > 1e-5f, finger = touch_.ok() && touch_.count() > 0;
+                if (!moved && finger && idle >= 8) vel = 0.0f;                    // the finger rests on the list: it stops
+                const bool fling = !moved && !finger && idle >= 4 && std::fabs(vel) > 0.04f;
+                if (fling) { acc += vel; vel *= 0.95f; const int t = top.load(); if ((vel < 0.0f && t <= 0) || (vel > 0.0f && t >= count - 7)) vel = 0.0f; }
+                if (moved || fling)
                 {
-                    acc += (v - lastV) * swipeRows;      // the whole knob travel = 8 / 16 / 32 rows
-                    lastV = v; idle = 0;
+                    if (moved)
+                    {
+                        const float dr = (v - lastV) * swipeRows, per = dr / (float)std::max(1, std::min(idle + 1, 6));
+                        vel = idle >= 8 ? 0.0f : vel * 0.5f + per * 0.5f;          // rows per tick, for the run-on after the finger
+                        acc += dr;                       // the whole knob travel = 8 / 16 / 32 rows
+                        lastV = v; idle = 0;
+                    }
+                    else ++idle;
                     const int steps = (int)acc;
                     if (steps != 0)
                     {
@@ -3301,7 +3581,8 @@ private:
                         for (int r = 0; r < 7; ++r) bump(bumpBase[0] + r);
                     }
                 }
-                else if (++idle == 20 && std::fabs(v - 0.5f) > 1e-3f) { setNormalised(param, 0.5f); lastV = 0.5f; acc = 0.0f; notify(param); }
+                else ++idle;
+                if (!moved && idle >= 20 && !finger && std::fabs(v - 0.5f) > 1e-3f) { setNormalised(param, 0.5f); lastV = 0.5f; acc = 0.0f; notify(param); }
             };
             {
                 int bd[1] = {kDRows}, bf[1] = {kFRows};
@@ -3327,7 +3608,7 @@ private:
                 {
                     if (!cwd_.empty())
                     {
-                        if (isRootPath(cwd_) || cwd_ == "/") next.clear();
+                        if (cwd_[0] == '@' || isRootPath(cwd_) || cwd_ == "/") next.clear();
                         else { const size_t sl = cwd_.find_last_of('/'); next = sl == 0 ? std::string("/") : cwd_.substr(0, sl); }
                     }
                 }
@@ -3340,6 +3621,17 @@ private:
                     folderTop_.store(0); lastFolder = -1;
                 }
             }
+            // VOCALS: the browser shows every vocal of all drives
+            if (getNormalised(kVocals) != lastVoc)
+            {
+                lastVoc = getNormalised(kVocals);
+                std::lock_guard<std::mutex> lk(textMutex_);
+                if (cwd_ != "@voc") { cwd_ = "@voc"; listReq_.store(true); }
+                set(kBrFolder, 2.0f); notify(kBrFolder);
+                folderTop_.store(0); lastFolder = -1; fileTop_.store(0); set(kBrFile, 1.0f); notify(kBrFile);
+            }
+            if (getNormalised(kTakeSave) != lastTkSave) { lastTkSave = getNormalised(kTakeSave); takeSaveReq_.store(true); }
+            if (getNormalised(kTakeClear) != lastTkClear) { lastTkClear = getNormalised(kTakeClear); takeClearReq_.store(true); }
             int folder = getInt(kBrFolder);
             if (folder != lastFolder)
             {
@@ -3361,7 +3653,7 @@ private:
             const int dv = dirsVersion_.load(), sub = getBool(kSubFolders) ? 1 : 0;
             if (dv != lastDirsVer || sub != lastSub) { lastDirsVer = dv; lastSub = sub; lastFolder = -1; }
             const int nFiles = numFiles_.load();
-            if (filesVersion_.load() != lastFilesVer) { lastFilesVer = filesVersion_.load(); lastFile = -1; }
+            if (filesVersion_.load() != lastFilesVer) { lastFilesVer = filesVersion_.load(); rowsOnly = lastFile == getInt(kBrFile) && lastFile > 0; lastFile = -1; }
             if (fp > 0)
             {
                 const int sel = std::min(std::max(1, nFiles), fileTop_.load() + fp);
@@ -3383,7 +3675,9 @@ private:
             if (getInt(kBrFile) != lastFile)
             {
                 lastFile = getInt(kBrFile);
-                keepVisible(lastFile - 1, nFiles, fileTop_);
+                if (!rowsOnly) keepVisible(lastFile - 1, nFiles, fileTop_);      // a growing list stays where you scrolled it
+                else fileTop_.store(mpc::clamp(fileTop_.load(), 0, std::max(0, nFiles - 7)));
+                rowsOnly = false;
                 if (nFiles > 1) { lastFPos = 1.0f - (float)(lastFile - 1) / (float)(nFiles - 1); setNormalised(kFilePos, lastFPos); notify(kFilePos); }
                 for (int r = 0; r < 7; ++r) bump(kFRows + r);
                 bump(kBrInfo);
@@ -3530,7 +3824,7 @@ private:
     double sr_ = 44100.0;
     // ---- 2.10: touch screen platter, strip notes ----
     skrtouch::Reader touch_;
-    std::thread toucher_;
+    std::thread toucher_, taker_, vocal_;
     std::atomic<uint32_t> touchCalls_{0};
     uint32_t touchSeen_ = 0, touchId_ = 0;
     bool touchOn_ = false, touchAngOk_ = false;
