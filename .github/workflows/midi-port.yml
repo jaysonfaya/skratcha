@@ -1,0 +1,24 @@
+name: MIDI port on a real kernel
+on:
+  push:
+    paths: ["plugin/src/skr_seq.h", "tools/seq_test.*", ".github/workflows/midi-port.yml"]
+  workflow_dispatch:
+jobs:
+  port:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq alsa-utils qemu-system-x86 virtme-ng linux-image-generic busybox-static
+          sudo chmod a+rw /dev/kvm; sudo chmod a+r /boot/vmlinuz-*
+          g++ -std=c++17 -w -o seq_test tools/seq_test.cpp
+          K=$(ls /boot/vmlinuz-*-generic | sort -V | tail -1); echo "$K"; find /lib/modules/$(basename $K | sed s/vmlinuz-//) -name "snd-seq.ko*"
+          vng --verbose --run "$K" --user root --rwdir "$PWD" -- bash "$PWD/tools/seq_test.sh" "$PWD" || true
+          cat seq.txt; cat seq_rc.txt
+          grep -q "^0$" seq_rc.txt
+          test "$(grep -c "Note on  *15, note 9[67]" seq.txt)" = 2
+          test "$(grep -c "Note off  *15, note 9[67]" seq.txt)" = 2
+          test "$(grep -c "Pitch bend  *15, value" seq.txt)" = 2
+          grep -q "Control change  *15, controller 16, value 40" seq.txt

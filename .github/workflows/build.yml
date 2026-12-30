@@ -47,17 +47,6 @@ jobs:
           SKRATCHA_TEST_SLOT8=$PWD/sin1k.wav SKR_TOUCH_FAKE=$PWD/finger.txt ./standalone_test "$SO"
           g++ -O2 -std=c++17 -w -I sdk/framework -I plugin/src -o take_test tools/take_test.cpp -ldl -lpthread
           mkdir -p tt && cp -r plugin/Content plugin/plugin.json tt/ && MPC_PLUGIN_FOLDER=$PWD/tt ./take_test
-      - name: The MIDI port SKRATCHA on a real ALSA sequencer
-        run: |
-          sudo apt-get update -qq || true
-          sudo apt-get install -y -qq alsa-utils "linux-modules-extra-$(uname -r)" || sudo apt-get install -y -qq alsa-utils
-          sudo modprobe snd-seq; sudo chmod a+rw /dev/snd/seq
-          g++ -std=c++17 -w -o seq_test tools/seq_test.cpp
-          ./seq_test; cat seq.txt
-          test "$(grep -c "Note on  *15, note 9[67]" seq.txt)" = 2
-          test "$(grep -c "Note off  *15, note 9[67]" seq.txt)" = 2
-          test "$(grep -c "Pitch bend  *15, value" seq.txt)" = 2
-          grep -q "Control change  *15, controller 16, value 40" seq.txt
       - name: Package
         run: |
           python sdk/tools/package.py sdk/plugins/SKRATCHA --out dist
