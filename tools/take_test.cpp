@@ -175,7 +175,7 @@ int main()
         b.set(S::kEdit, 0); real(0.2);
         { Rig c; c.p.loadExtraState(st.data(), st.size()); check(c.p.want_[0][3] == b.p.want_[0][3] && c.p.want_[0][6] == b.p.want_[0][6] && !c.p.fireOff_.load(), "project keeps song and trim", ""); }
         b.p.setNormalised(S::kBpClear, 1.0f); real(0.5); check(b.p.want_[0][3].empty() && b.p.deck_[0].slot[3] && b.p.deck_[0].slot[3]->lv[0][0][100] == 0.0f, "LEEREN empties the pad");
-        b.p.setNormalised(S::kFolderBackTap, 1.0f); real(0.4); check(b.p.cwd_ == "/media/skrtest", "back = the folder above", b.p.cwd_);
+        b.p.setNormalised(S::kFolderBackTap, 1.0f); real(0.4); check(b.p.cwd_ == "/media/skrtest" || b.p.cwd_.empty(), "back = the folder above (or the drives, when the folder is a drive itself)", b.p.cwd_);
         b.p.setNormalised(S::kVocals, 1); real(3.0); check(b.p.cwd_ == "@voc" && count() > 0, "vocals found on the drives", std::to_string(count()) + " kinds");
         drag(200, 30, 200, 30, 0.04); real(0.6); check(count() > 0 && b.p.cwd_.size() > 5, "open one kind", b.p.cwd_ + " " + std::to_string(count()) + " entries, " + std::to_string(b.p.navSounds_.size()) + " files");
         b.p.setNormalised(S::kBrHome, 1.0f); real(0.4); check(b.p.cwd_.empty(), "LAUFWERKE = all drives");
