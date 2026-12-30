@@ -6,6 +6,8 @@ public:
 #if defined(SKR_DESKTOP)
     skrtake::Ring takeRing2;                             // the same for the plug-in's own MIDI output
 #endif
+    std::atomic<int> takeBack{0};                        // so many of our own messages came back over the track
+    std::atomic<int> takeBlockN{512};
     std::atomic<bool> takeSend{true};                    // MIDI AUFNAHME on
 private:
     struct TkIn { double t = 0.0; int kind = 0; double v = 0.0, pos = -1.0; };      // kind: a take note number, or 1000 + CC, negative = note off
@@ -58,7 +60,7 @@ private:
         }
         tkLast_ = clock;
         skrtake::Out o;
-        o.b[0] = (uint8_t)a; o.b[1] = (uint8_t)b; o.b[2] = (uint8_t)c; o.setup = setup;
+        o.b[0] = (uint8_t)(a | skrtake::kChannel); o.b[1] = (uint8_t)b; o.b[2] = (uint8_t)c; o.setup = setup;
         o.ns = tkNs0_ + (uint64_t)(i / sr_ * 1.0e9); o.sec = clock / sr_; o.bpm = (float)tkBpm_; o.ppq = tkPpq_ >= 0.0 ? tkPpq_ + i / sr_ * tkBpm_ / 60.0 : -1.0;
         tkEcho_.sent(o.b, clock);
         o.off = i;
@@ -96,6 +98,7 @@ private:
     void takeBlock(const mpc::ProcessContext& ctx)
     {
         tkNs0_ = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        takeBlockN.store(ctx.numFrames, std::memory_order_relaxed);
         const mpc::Transport& T = ctx.transport;
         tkBpm_ = T.valid && T.tempoValid && T.bpm > 20.0 ? T.bpm : 120.0;
         tkPpq_ = T.valid && T.playing && T.ppqValid ? T.ppqPos : -1.0;
@@ -262,7 +265,7 @@ private:
                         || (ev.isController() && (ev.controller() == skrtake::kCcFader || (ev.controller() >= skrtake::kCcPitch && ev.controller() <= skrtake::kCcPos) || ev.controller() == skrtake::kCcPosLo));
         if (!mine) return false;
         uint8_t b[3] = {ev.data[0], ev.data[1], ev.data[2]};
-        if (tkEcho_.isEcho(b, c, sr_)) return true;
+        if (tkEcho_.isEcho(b, c, sr_)) { takeBack.fetch_add(1, std::memory_order_relaxed); return true; }      // the track hears our port
         const bool own = tkOut_ || c - tkLiveEnd_ < 0.4 * sr_;                                 // your hand is on the record: the take's hand waits
         if (ev.isPitchBend())
         {

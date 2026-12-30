@@ -230,7 +230,7 @@ public:
         i.name = "SKRATCHA";
         i.vendor = "JJ DA PLUG";
         i.uniqueId = MPC_FOURCC('J', 'J', 's', 'K');   // == "uid" in plugin.json
-        i.version = 3100;
+        i.version = 3110;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -3164,7 +3164,7 @@ private:
 
     void takeLoop()
     {
-        int tick = 0; size_t shownN = (size_t)-1; int shownState = -1;
+        int tick = 0, sent = 0; std::string shown;
         skrseq::Out port; bool open = false; int retry = 0;       // MPC: own ALSA port; desktop: a port called SKRATCHA (loopMIDI), if there is one
         while (!stopThread_.load())
         {
@@ -3174,32 +3174,32 @@ private:
             if (want && !open && --retry <= 0) { open = port.open("SKRATCHA"); retry = 4000; }
             else if (!want && open) { port.close(); open = false; retry = 0; }
             // one block later, evenly: the notes keep their own time, not the time of the audio block
-            const uint64_t wait = (uint64_t)((double)maxBlock_ / sr_ * 1.0e9);
+            const uint64_t wait = (uint64_t)((double)takeBlockN.load(std::memory_order_relaxed) / sr_ * 1.0e9);
             while (const skrtake::Out* o = takeRing.front())
             {
                 const uint64_t now = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                 if (now < o->ns + wait) break;
-                if (open) port.send(o->b);
+                if (open && port.send(o->b)) ++sent;
                 { std::lock_guard<std::mutex> lk(takeMutex_); take_.add(*o); }
                 takeRing.pop();
             }
             if (takeClearReq_.exchange(false)) { { std::lock_guard<std::mutex> lk(takeMutex_); take_.clear(); } setText(takeFile_, "", kTakeFile); }
             if (takeSaveReq_.exchange(false)) setText(takeFile_, takeSaveFile(), kTakeFile);
             if (++tick % 200 != 0) continue;
-            size_t n; double sec; int hands;
-            { std::lock_guard<std::mutex> lk(takeMutex_); n = take_.size(); sec = take_.seconds(); hands = take_.hands(); }
+            // which link of the chain is there: port -> the host listens -> the track gives it back
+            const int hear = open ? port.listeners() : 0, back = takeBack.load(std::memory_order_relaxed);
             takePort.store(open, std::memory_order_relaxed);
-#if !defined(SKR_DESKTOP)
-            const int state = !want ? 0 : open ? 2 : 1;
-#else
-            const int state = !want ? 0 : 2;                         // no port needed: drag the take into the DAW, or VST MIDI out
-#endif
-            if (n == shownN && state == shownState) continue;
-            shownN = n; shownState = state;
+            takeSent.store(sent, std::memory_order_relaxed);
+            if (open) { std::lock_guard<std::mutex> lk(takeMutex_); takePortName_ = port.name(); }
             char b[64];
-            if (state == 0) std::snprintf(b, sizeof(b), "AUS");
-            else if (n == 0) std::snprintf(b, sizeof(b), "%s", state == 1 ? "KEIN MIDI-PORT, DATEI GEHT" : "BEREIT - EINFACH SCRATCHEN");
-            else std::snprintf(b, sizeof(b), "TAKE: %.1f S, %d SCRATCH%s", sec, hands, hands == 1 ? "" : "ES");
+            if (!want) std::snprintf(b, sizeof(b), "AUS");
+            else if (!open) std::snprintf(b, sizeof(b), "KEIN MIDI-PORT");
+            else if (hear == 0) std::snprintf(b, sizeof(b), "PREFERENCES: SKRATCHA IST AUS");
+            else if (sent == 0) std::snprintf(b, sizeof(b), "PORT AN - JETZT SCRATCHEN");
+            else if (back == 0) std::snprintf(b, sizeof(b), "%d RAUS, SPUR HOERT NICHT", sent);
+            else std::snprintf(b, sizeof(b), "SPUR HOERT MIT: %d", back);
+            if (shown == b) continue;
+            shown = b;
             setText(takeInfo_, b, kTakeInfo);
         }
     }
@@ -3207,6 +3207,8 @@ private:
 public:
     std::vector<uint8_t> takeMidiFile() { std::lock_guard<std::mutex> lk(takeMutex_); return take_.midiFile(); }
     std::atomic<bool> takePort{false};
+    std::atomic<int> takeSent{0};
+    std::string takePortName_;
 #if defined(SKR_DESKTOP)
     bool desktopMidiOut(uint8_t* b, int& offset) override            // audio thread, after process()
     {
@@ -3215,10 +3217,11 @@ public:
         b[0] = o->b[0]; b[1] = o->b[1]; b[2] = o->b[2]; offset = o->off; takeRing2.pop();
         return true;
     }
-    void desktopTake(std::vector<uint8_t>& mid, int& scratches, double& seconds, bool& port) override
+    void desktopTake(std::vector<uint8_t>& mid, int& scratches, double& seconds, bool& port, std::string& portName, int& sent, int& back) override
     {
         std::lock_guard<std::mutex> lk(takeMutex_);
         mid = take_.midiFile(); scratches = take_.hands(); seconds = take_.seconds(); port = takePort.load();
+        portName = takePortName_; sent = takeSent.load(); back = takeBack.load();
     }
 #endif
 private:

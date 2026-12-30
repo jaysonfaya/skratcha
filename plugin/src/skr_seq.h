@@ -42,6 +42,7 @@ struct Subscribe { Addr sender, dest; unsigned int voices, flags; unsigned char 
 #define SKR_SEQ_GET_CLIENT       _IOWR('S', 0x10, skrseq::ClientInfo)
 #define SKR_SEQ_SET_CLIENT       _IOW('S', 0x11, skrseq::ClientInfo)
 #define SKR_SEQ_CREATE_PORT      _IOWR('S', 0x20, skrseq::PortInfo)
+#define SKR_SEQ_GET_PORT         _IOWR('S', 0x22, skrseq::PortInfo)
 #define SKR_SEQ_SUBSCRIBE        _IOW('S', 0x30, skrseq::Subscribe)
 #define SKR_SEQ_NEXT_CLIENT      _IOWR('S', 0x51, skrseq::ClientInfo)
 #define SKR_SEQ_NEXT_PORT        _IOWR('S', 0x52, skrseq::PortInfo)
@@ -210,6 +211,15 @@ struct Out
         port = p.addr.port;
         return true;
     }
+    // how many listen to the port (the MPC does as soon as it is switched on in Preferences > MIDI)
+    int listeners()
+    {
+        if (fd < 0) return 0;
+        PortInfo p; std::memset(&p, 0, sizeof(p));
+        p.addr.client = (unsigned char)me; p.addr.port = (unsigned char)port;
+        return ::ioctl(fd, SKR_SEQ_GET_PORT, &p) < 0 ? -1 : p.read_use;
+    }
+    const char* name() const { return "SKRATCHA"; }
     bool send(const uint8_t* b)
     {
         Event e; std::memset(&e, 0, sizeof(e));

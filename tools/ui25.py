@@ -964,7 +964,7 @@ def main():
     def h3(S):
         fT, fB, fM, fS = font(F_BOLD, big * S), font(F_BOLD, mid * S), font(F_MED, mid * S), font(F_MED, sml * S)
         it = [(40 * S, 84 * S, "SCRATCHES ALS MIDI AUFNEHMEN", fT, "la", S), (680 * S, 84 * S, "BEARBEITEN: WAS IST WAS", fT, "la", S)]
-        for k, (a_, b_) in enumerate([("1. EINMAL EINSTELLEN", "PREFERENCES > MIDI: SKRATCHA EIN"), ("2. DIESE SPUR", "MIDI-EINGANG: GLOBAL"), ("3. REC", "UND SCRATCHEN")]):
+        for k, (a_, b_) in enumerate([("1. PREFERENCES", "MIDI: SKRATCHA > TRACK EIN"), ("2. DIESE SPUR", "INPUT SKRATCHA, KANAL 16"), ("3. REC", "UND SCRATCHEN")]):
             it += [(40 * S, (252 + k * 32) * S, a_, fB, "la", 0), (276 * S, (252 + k * 32) * S, b_, fM, "la", 0)]
         it += [(40 * S, 366 * S, "ODER DEN LETZTEN TAKE ALS MIDI-DATEI:", fB, "la", 0),
                (40 * S, 582 * S, "ORDNER: MPC DOCUMENTS / SKRATCHA MIDI", fS, "la", 0)]
@@ -986,7 +986,7 @@ def main():
     for i, (pg, lines) in enumerate(zip(pages, [[(320, 421, "TOUCH OK - KEIN FINGER"), (960, 421, "STRIP: PITCH BEND - LOSGELASSEN")],
                                                [(320, 149, "SC6000M VERBUNDEN"), (960, 149, "MOTOR 33.3 U/MIN: TEMPO EXAKT")],
                                                [(320, 242, "NOCH 6 S, DANN WEITER"), (957, 482, "MSG 1240  88/S")],
-                                               [(320, 213, "TAKE: 8.4 S, 21 SCRATCHES")]])):
+                                               [(320, 213, "SPUR HOERT MIT: 214")]])):
         for x_, y_, t_ in lines:
             ImageDraw.Draw(pg).text((x_, y_), t_, font=font(F_TIT, 19), fill=AMBER, anchor="mm")
         pg.convert("RGB").save(os.path.join(PREV, "preview_help%d.png" % i))

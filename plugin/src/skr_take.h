@@ -26,6 +26,7 @@ namespace skrtake {
 
 enum { kHand = 96, kCut, kStart, kStop, kDeckA, kDeckB, kCue, kRev, kSample = 104, k33 = 112, k45, kSlip, kLast = kSlip,
        kCcFader = 8, kCcPitch = 14, kCcVol = 15, kCcPos = 16, kCcPosLo = 48 };
+constexpr int kChannel = 15;                  // MIDI channel 16, the same as STRUMMA: one track setting for both
 constexpr double kBendTurns = 2.0;            // pitch bend +/- 8192
 constexpr double kKnotSec = 0.008;            // a point of the way every 8 ms
 constexpr double kPlayDelay = 0.0085;         // playing back: the line needs the next point
@@ -108,7 +109,7 @@ public:
         {
             const double beats = first + (o.sec - ev_.front().sec - kLag) * bpm / 60.0;
             long long tick = (long long)std::llround(std::max(0.0, beats) * 960.0); if (tick < last) tick = last;
-            var((uint32_t)(tick - last)); last = tick; put({o.b[0], o.b[1], o.b[2]});
+            var((uint32_t)(tick - last)); last = tick; put({o.b[0] & 0xF0, o.b[1], o.b[2]});        // the file: channel 1, so it lands on the track it is dropped on
             if ((o.b[0] & 0xE0) == 0x80) held[o.b[1] & 127] = (o.b[0] & 0xF0) == 0x90 && o.b[2] != 0;
         }
         for (int n = 0; n < 128; ++n) if (held[n]) { var(n == 0 ? 0 : 1); put({0x80, n, 0}); }
