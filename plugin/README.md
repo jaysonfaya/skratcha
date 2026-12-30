@@ -1,4 +1,4 @@
-# SKRATCHA 2.6.0 – zwei Scratch-Plattenspieler für die MPC
+# SKRATCHA 3.2.0 – zwei Scratch-Plattenspieler für die MPC
 
 Von **JJ DA PLUG**. Instrument-Plugin für die MPC Live III / XL (arm64) und die MPC Live / Live II / One (arm32), gebaut mit dem offiziellen MPC Plugin SDK.
 
@@ -85,16 +85,27 @@ Die vier Reihen auf dem Bildschirm sind genau die Q-Links: oben 13–16, unten 1
 | 3 | 5–8 | Fader Curve, Cut Lag, Cut Speed, Cut Mode |
 | 4 | 1–4 | Start, Bremse, Pitch Range, Crackle |
 
-Rechts liegen die Schalter per Touch: Slip, Hamster, Strip Invert, Pad 1 = C#1, Deck On, Reverse, Lehrer-Klick, Auto-Hören.
+Rechts liegen die Schalter per Touch: Slip, Hamster, Strip Invert, Pad 1 = C#1, Deck On, Reverse, Lehrer-Klick, Pad = Play, MPC Start/Stop, Track Mute.
 
-## BROWSER – alle Laufwerke der MPC
-- **Die erste Ebene:** alle Laufwerke, das sind SKRATCHA SAMPLES, My Samples, jedes Laufwerk unter /media, /mnt usw., die interne SSD, die SD-Karte und MPC Content. Dazu **SYSTEM – ALLES (/)**, das ganze Dateisystem.
-- **Blättern:** Finger auf die Liste legen und nach oben oder unten wischen. Wie schnell das geht, stellst du rechts unten bei **WISCH-TEMPO** ein (LANGSAM / NORMAL / SCHNELL). Der orange Schieber, die Pfeile und Q-Link 1 und 2 gehen weiterhin.
-- **Ordner öffnen:** Auf den Pfeil **▶** am Ende der Zeile tippen oder doppelt auf den Namen tippen. **[..] ZURÜCK** oder ZURÜCK geht eine Ebene hoch. Rechts stehen die WAVs des geöffneten Ordners.
-- **Sample laden:** Auf das **+** am Ende der Zeile tippen oder doppelt auf den Namen tippen. Das Sample liegt dann im aktuellen Slot (Pad) des aktiven Decks.
-- **In einen bestimmten Slot:** Sample wählen, dann auf einen der 8 Slots rechts tippen.
-- **Alle Sounds:** Seit 2.4.1 zeigt die Liste WAV, AIFF, MP3 und FLAC. Bei MP3 und FLAC wird nur der Anfang geladen, höchstens 15 s.
-- **UNTERORDNER** (Standard an): Rechts stehen alle Sounds des geöffneten Ordners **und aller Ordner darunter** (bis 8 Ebenen, höchstens 4000 Sounds). Unten steht „SUCHE ...“, solange noch gesucht wird. Die Liste füllt sich dabei laufend. Öffnest du einen anderen Ordner, bricht die Suche sofort ab.
+## BROWSER (neu in 3.2)
+Links eine Liste, rechts die 8 Pads. Mehr gibt es nicht zu lernen als: **antippen = hören, auf ein Pad ziehen = laden.**
+- **Ordner:** antippen öffnet ihn. ZURÜCK geht eine Ebene hoch, LAUFWERKE zeigt alle Laufwerke, VOCALS sammelt die Vocals aller Laufwerke.
+- **Songs:** Liegen von einem Song viele Schnipsel im Ordner (`Song Chop 1`, `Song Chop 2` …), steht der Song **einmal** da. Der Pfeil rechts in der Zeile klappt die Schnipsel darunter auf. Der Song selbst lädt den **ganzen Song**; gibt es nur Schnipsel, werden sie der Reihe nach zusammengesetzt.
+- **Laden:** Zeile seitlich auf ein Pad ziehen und loslassen. Oder doppelt tippen: Das lädt in das gewählte Pad (orange).
+- **Pads:** antippen wählt und spielt vor (wenn die Platte steht). Pad auf Pad ziehen tauscht die beiden. LEEREN macht das gewählte Pad leer.
+- **Blättern:** hoch und runter wischen oder den orangen Schieber nehmen. Die Liste merkt sich, wo du warst.
+- **UNTERORDNER** (Standard aus): zeigt auch alles aus den Ordnern darunter.
+- WAV, AIFF, MP3 und FLAC. Ganze Songs bis 15 Minuten. Reicht der Speicher nicht, wird das Ende gekürzt und im Editor „(GEKUERZT)“ angezeigt.
+
+### PAD BEARBEITEN
+- Der ganze Song als Wellenform. **START und ENDE mit dem Finger schieben.** Mit EINRASTEN springt die Marke auf den nächsten Anschlag.
+- Auf die Wellenform tippen = ab dort hören. Daneben ziehen = verschieben, mit − / + zoomen, mit ◀ ▶ fein stellen.
+- GANZER SONG setzt alles zurück. Die Datei auf dem Laufwerk wird nie verändert. Start und Ende speichert das Projekt.
+
+## START / STOP und TRACK MUTE (neu in 3.2)
+- **Ein Sample-Pad startet die Platte nicht mehr.** Wer das alte Verhalten will: SETUP → PAD = PLAY.
+- **MPC START/STOP** (SETUP, Standard an): START der MPC startet das aktive Deck, STOP hält beide Decks und das Vorhören an.
+- **TRACK MUTE** (SETUP, Standard an): Die MPC sagt keinem Plugin, dass seine Spur stumm ist. Sie schickt dann nur keine Noten mehr. Darum schreibt SKRATCHA beim Aufnehmen unhörbare Merknoten (Note 115) in die Spur. Bleiben sie aus, wird SKRATCHA stumm. Das geht also nur auf Spuren, die mit SKRATCHA aufgenommen und danach einmal abgespielt wurden.
 
 ## LIVE – aufnehmen und live scratchen (neu in 2.4)
 Dafür gibt es das zweite Plugin **SKRATCHA FEED**. Es kommt als Insert auf die Spur, die du scratchen willst: einen Drum-Track, einen Sample-Track, den Master oder eine Audio-Spur mit dem Eingang.
@@ -211,7 +222,7 @@ Ob die MPC diese Bilder auch bei externen VST-Plugins anzeigt, ist noch nicht be
   - Eingaben kommen über Pitch Bend (14 Bit, sample-genau), Mod Wheel, Q-Link (SCRATCH), die Platte auf dem Bildschirm oder Pad HOLD.
   - Das Ziel gleitet über den gemessenen Meldeabstand. Danach glättet eine kritisch gedämpfte Feder die Bewegung, damit kein Zippern entsteht.
   - Am PC getestet: Die Tonhöhe folgt auf ±2 Cent. Aliasing bei 30-facher Geschwindigkeit liegt 30 dB unter dem Ton (6 Mipmap-Stufen).
-- **Speicher:** bis 16 Samples à 15 s, als Mipmap etwa 2× so groß. Mit typischen kurzen Scratch-Samples sind das wenige MB.
+- **Speicher:** kurze Samples brauchen wenige MB. Ein ganzer Song (3 Minuten, stereo) braucht etwa 65 MB.
 - **Threads:** Es gibt drei getrennte Hintergrund-Threads.
   - Der **Melder** (alle 15 ms) gibt Tastendrücke, Texte und Live-Werte an die MPC weiter.
   - Der **Lader** lädt Samples und das Vorhören.

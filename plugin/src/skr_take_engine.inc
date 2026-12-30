@@ -21,7 +21,7 @@ private:
     bool tkMute_ = false, tkHoldHost_ = false, tkDup_ = false, tkFirst_ = false;
     int tkAt_ = 0, tkRest_ = 0;
     double tkKnotT_ = -1.0e12, tkKnotV_ = 0.0;
-    int tkPb_ = 0, tkRef_ = 0, tkPosHi_ = 0, tkPosLo_ = 0;
+    int tkPb_ = 0, tkRef_ = 0, tkPosHi_ = 0, tkPosLo_ = 0, tkPosFine_ = 0;
     double tkBase_ = 0.0, tkTurns_ = 0.0, tkSeen_ = -1.0e12, tkLiveEnd_ = -1.0e12;
     // out
     bool tkOut_ = false, tkJump_ = false, tkOutCut_ = false, tkQuiet_ = true;
@@ -124,8 +124,8 @@ private:
     void takePos(int i, double x, const Record& r)
     {
         double f = x / (double)r.length; f -= std::floor(f);
-        const int p = mpc::clamp((int)std::lround(f * 16384.0), 0, 16383);
-        takePut(i, 0xB0, skrtake::kCcPos, p >> 7); takePut(i, 0xB0, skrtake::kCcPosLo, p & 127);
+        const int p = mpc::clamp((int)std::lround(f * 2097152.0), 0, 2097151);           // 21 bit: exact also in a whole song
+        takePut(i, 0xB0, skrtake::kCcPos, p >> 14); takePut(i, 0xB0, skrtake::kCcPosLo, (p >> 7) & 127); takePut(i, 0xB0, skrtake::kCcPosFine, p & 127);
     }
 
     void takeSample(int i)
@@ -262,7 +262,7 @@ private:
         auto in = [&](int kind, double v = 0.0, double pos = -1.0) { if (tkW_ - tkR_ < 1024) { TkIn& e = tkIn_[tkW_++ & 1023]; e.t = due; e.kind = kind; e.v = v; e.pos = pos; } tkSeen_ = c; };
         const bool note = ev.isNoteOn() || ev.isNoteOff();
         const bool mine = ev.isPitchBend() || (note && skrtake::isTakeNote(ev.note()))
-                        || (ev.isController() && (ev.controller() == skrtake::kCcFader || (ev.controller() >= skrtake::kCcPitch && ev.controller() <= skrtake::kCcPos) || ev.controller() == skrtake::kCcPosLo));
+                        || (ev.isController() && (ev.controller() == skrtake::kCcFader || (ev.controller() >= skrtake::kCcPitch && ev.controller() <= skrtake::kCcPos) || ev.controller() == skrtake::kCcPosLo || ev.controller() == skrtake::kCcPosFine));
         if (!mine) return false;
         uint8_t b[3] = {ev.data[0], ev.data[1], ev.data[2]};
         if (tkEcho_.isEcho(b, c, sr_)) { takeBack.fetch_add(1, std::memory_order_relaxed); return true; }      // the track hears our port
@@ -290,7 +290,8 @@ private:
         if (ev.isController())
         {
             const int n = ev.controller(), v = ev.controllerValue();
-            if (n == skrtake::kCcPos) { tkPosHi_ = v; tkPosLo_ = 0; tkPosNew_ = true; }
+            if (n == skrtake::kCcPos) { tkPosHi_ = v; tkPosLo_ = tkPosFine_ = 0; tkPosNew_ = true; }
+            else if (n == skrtake::kCcPosFine) { tkPosFine_ = v; tkPosNew_ = true; }
             else if (n == skrtake::kCcPosLo) { tkPosLo_ = v; tkPosNew_ = true; }
             else in(1000 + n, v);
             return true;
@@ -303,12 +304,12 @@ private:
                 if (own) return true;
                 tkRef_ = tkPb_; tkNote_ = true; tkFirst_ = true; tkDup_ = false; tkKnotV_ = 0.0; tkKnotT_ = due;
                 skrdesk::PhoneEvent m; m.kind = skrdesk::kPhDown; m.t = due * 1.0e9 / sr_; tkKnots_.push(m);
-                in(n, 0.0, tkPosNew_ ? (tkPosHi_ * 128 + tkPosLo_) / 16384.0 : -1.0); tkPosNew_ = false;
+                in(n, 0.0, tkPosNew_ ? (tkPosHi_ * 16384 + tkPosLo_ * 128 + tkPosFine_) / 2097152.0 : -1.0); tkPosNew_ = false;
             }
             else if (tkNote_) { tkNote_ = false; in(-n); }
             return true;
         }
-        if (ev.isNoteOn() && n == skrtake::kCue) { in(n, 0.0, tkPosNew_ ? (tkPosHi_ * 128 + tkPosLo_) / 16384.0 : -1.0); tkPosNew_ = false; }
+        if (ev.isNoteOn() && n == skrtake::kCue) { in(n, 0.0, tkPosNew_ ? (tkPosHi_ * 16384 + tkPosLo_ * 128 + tkPosFine_) / 2097152.0 : -1.0); tkPosNew_ = false; }
         else if (ev.isNoteOn()) in(n); else if (n == skrtake::kCut || n == skrtake::kRev || n == skrtake::kSlip) in(-n);
         return true;
     }

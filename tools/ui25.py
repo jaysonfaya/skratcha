@@ -755,84 +755,138 @@ def main():
     pp_.text((806, 72), "1978 DIRECT DRIVE", font=font(F_TIT, 12), fill=(176, 138, 64), anchor="lm")
     prevP.convert("RGB").save(os.path.join(PREV, "preview_pads.png"))
 
-    # ================= BROWSER =================
-    def br_items(S):
-        f13 = font(F_SEMI, 13 * S)
-        return [(1088 * S, 300 * S, "LADEN IN SLOT (TIPPEN)", f13, "mm", S),
-                (240 * S, 600 * S, "WISCHEN = BLAETTERN · 2x TIPPEN / > = OEFFNEN", font(F_MED, 12 * S), "mm", 0),
-                (680 * S, 600 * S, "WISCHEN = BLAETTERN · 2x TIPPEN / + = LADEN", font(F_MED, 12 * S), "mm", 0),
-                (1088 * S, 492 * S, "WISCH-TEMPO", font(F_SEMI, 12 * S), "mm", S)]
-    br_bg = V.flat_bg([((14, 52, 466, 614), ""), ((476, 52, 900, 614), ""), ((912, 52, 1266, 614), "")],
-                      [(14, 8, 1266, 46), (26, 64, 400, 524), (488, 64, 834, 524), (926, 560, 1252, 594)], br_items)
+    # ================= BROWSER (3.2): one list, the eight pads beside it, the editor for the sound of a pad =================
+    def page_is(m): return "IndexedEnabling/%d/2/Parameter %d" % (m, P["Edit"])
+    B0, B1 = page_is(0), page_is(1)
+    FX, FY, FWD, FHT = 26, 66, 1236, 500                 # the finger field (skr_browser.inc: kFw, kFh ...)
+    br_bg = V.flat_bg([((14, 52, 702, 614), ""), ((712, 52, 1266, 614), "")], [(132, 8, 936, 46), (26, 572, 690, 606)], lambda S: [])
     brow = Tab("BROWSER", save(br_bg, "sk_bg_browser.png"))
     bpv = br_bg.copy()
-    brow.place(def_text("skPath", 800, 38, 18, "ffffb52e"), P["Path"], 30, 8, 800, 38, name="path")
-    on, off, on_i, off_i = key("vocals", 160, 34, "VOCALS", False, "silver")
-    brow.place(def_toggle("skTg_vocals", off, off, 160, 34), P["Vocals"], 838, 10, 160, 34, name="vocals")
-    bpv.alpha_composite(off_i, (838, 10))
-    on, off, on_i, off_i = key("back", 124, 34, "ZURUECK", False, "dark")
-    brow.place(def_toggle("skTg_back", off, off, 124, 34), P["Folder Back"], 1136, 10, 124, 34, name="back")
-    bpv.alpha_composite(off_i, (1136, 10))
-    row_on, row_off = save(row_img(370, 60, True), "sk_row_on.png"), save(row_img(370, 60, False), "sk_row_off.png")
-    row_on2, row_off2 = save(row_img(342, 60, True), "sk_row2_on.png"), save(row_img(342, 60, False), "sk_row2_off.png")
-    # swipe surfaces: transparent film strips the size of the touch area (like the working scroll bar)
-    row_strip = [save(Image.new("RGBA", (370 - 66, 120), (0, 0, 0, 0)), "sk_swipe0_f2.png"),
-                 save(Image.new("RGBA", (342 - 66, 120), (0, 0, 0, 0)), "sk_swipe1_f2.png")]
-    go_img = [go_key(60, 56, "open", False), go_key(60, 56, "load", False)]
-    go_on = [save(go_key(60, 56, "open", True), "sk_go_open_on.png"), save(go_key(60, 56, "load", True), "sk_go_load_on.png")]
-    go_off = [save(go_img[0], "sk_go_open_off.png"), save(go_img[1], "sk_go_load_off.png")]
-    for li, (x0, w_, pick, rows_p, sel_p, step_p, pos_p, dbl, ron, roff) in enumerate([
-            (30, 370, "Folder Pick", "Folder Row %d", "Folder Sel Row", "Folder Step", "Folder Pos", "Folder Open", row_on, row_off),
-            (492, 342, "File Pick", "File Row %d", "File Sel Row", "File Step", "File Pos", "File Load", row_on2, row_off2)]):
-        bar_s, bar_f = sel_bar_strip(w_ + 4, 60, 64)
-        disp(brow, "skSelBar%d" % li, save(bar_s, "sk_selbar%d_f8.png" % li), 8, sel_p, x0 - 2, 68, w_ + 4, 6 * 64 + 60)
-        for r in range(7):
-            y = 68 + r * 64
-            tap_p = P[("Folder Tap %d" if li == 0 else "File Tap %d") % (r + 1)]
-            sw = w_ - 66
-            brow.image("rowbg%d%d" % (li, r), roff, x0, y, w_, 60)
-            brow.place(def_text("skRowTxt%d" % li, sw - 12, 60, 19, "ffe8e9ec"), P[rows_p % (r + 1)], x0 + 10, y, sw - 12, 60, name="rt%d%d" % (li, r))
-            brow.place(swipe_row("skSwipe%d" % li, sw, 60, row_strip[li], 2), P["Folder Scroll" if li == 0 else "File Scroll"], x0, y, sw, 60,
-                       extra_map=[{"key": "Tap", "value": "Parameter %d" % tap_p}], name="sw%d%d" % (li, r))
-            # the arrow at the end of the row: one tap = open the folder / load the file
-            brow.place(def_toggle("skRowGo%d" % li, go_off[li], go_off[li], 60, 56), tap_p, x0 + w_ - 62, y + 2, 60, 56, name="go%d%d" % (li, r))
-            bpv.alpha_composite(go_img[li], (x0 + w_ - 62, y + 2))
-        # scroll bar: slide to move through the list
-        sb_s, sb_f = scrollbar_strip(48, 456)
-        brow.place(def_slider("skScroll%d" % li, save(sb_s, "sk_scroll%d_f31.png" % li), 31, 48, 456, "Vertical"), P[pos_p], x0 + w_ + 6 if li == 0 else 840, 66, 48, 456, name="sc%d" % li)
-        bpv.alpha_composite(sb_f[30], (x0 + w_ + 6 if li == 0 else 840, 66))
-        for k, kind in enumerate(["up", "down", "pgup", "pgdn"]):
-            on = save(arrow_key(80, 46, kind, True), "sk_arrow_%s_on.png" % kind); off = save(arrow_key(80, 46, kind, False), "sk_arrow_%s_off.png" % kind)
-            xk = (26 if li == 0 else 488) + k * 88
-            brow.place(def_segment("skArrow%d_%s" % (li, kind), on, off, 80, 46, k + 1, 5), P[step_p], xk, 532, 80, 46, name="ar%d%s" % (li, kind))
-            bpv.alpha_composite(arrow_key(80, 46, kind, False), (xk, 532))
-    bar0 = sel_bar_strip(374, 60, 64)[1][1]; bpv.alpha_composite(bar0, (28, 68)); bpv.alpha_composite(sel_bar_strip(346, 60, 64)[1][1], (490, 68))
-    bd_ = ImageDraw.Draw(bpv)
-    bd_.text((40, 27), "ALLE LAUFWERKE", font=font(F_TIT, 18), fill=AMBER, anchor="lm")
-    for r, t in enumerate(["> SKRATCHA SAMPLES", "MY SAMPLES (PLUGIN)", "LAUFWERK MPC-SSD", "LAUFWERK USB STICK", "INTERNE SSD (NVME)", "MPC CONTENT", "SYSTEM - ALLES (/)"]):
-        bd_.text((42, 68 + r * 64 + 30), t, font=font(F_TIT, 19), fill=(232, 233, 236), anchor="lm")
-    for r, t in enumerate(["> FDR 1941 A", "FDR 1941 B", "FDR 1941 C", "FDR 1941 D", "FDR 1941 E", "FDR 1941 F", "ARMSTRONG 1969 A"]):
-        bd_.text((504, 68 + r * 64 + 30), t, font=font(F_TIT, 19), fill=(232, 233, 236), anchor="lm")
-    segments(brow, bpv, "Deck", ["DECK A", "DECK B"], 932, 112, 154, 48, gap=8)
-    segments(brow, bpv, "Swipe Speed", ["LANGSAM", "NORMAL", "SCHNELL"], 932, 504, 100, 40, gap=8, first_on=1)
-    on, off, on_i, off_i = key("oeffnen", 124, 34, "OEFFNEN", False, "dark")
-    brow.place(def_toggle("skTg_open", off, off, 124, 34), P["Folder Open"], 1006, 10, 124, 34, name="open"); bpv.alpha_composite(off_i, (1006, 10))
-    on, off, on_i, off_i = key("laden", 316, 44, "LADEN IN AKTUELLEN SLOT", False, "dark")
-    brow.place(def_toggle("skTg_load", off, off, 316, 44), P["File Load"], 932, 62, 316, 44, name="load"); bpv.alpha_composite(off_i, (932, 62))
-    toggle(brow, bpv, "Preview", "preview", "VORHOEREN", 932, 172, 154, 48)
-    toggle(brow, bpv, "Auto Preview", "autoprev", "AUTO-HOEREN", 1094, 172, 154, 48, on_prev=True)
-    toggle(brow, bpv, "Rescan", "rescan", "NEU LESEN", 932, 230, 154, 40)
-    toggle(brow, bpv, "Sub Folders", "subdirs", "UNTERORDNER", 1094, 230, 154, 40, on_prev=True)
-    for s in range(8):
-        c, r = s % 4, (0 if s >= 4 else 1)
-        x, y = 928 + c * 82, 314 + r * 84
-        on = func_pad(78, 78, s + 1, "", True); off = func_pad(78, 78, s + 1, "", False)
-        brow.place(def_segment("skLoad%d" % s, save(on, "sk_load%d_on.png" % s), save(off, "sk_load%d_off.png" % s), 78, 78, s + 1, 9), P["Load To Slot"], x, y, 78, 78, name="ld%d" % s)
-        brow.place(def_text("skLoadName", 74, 30, 11, "ffe6e7ea", "horizontallyCentred verticallyCentred"), P["A Slot %d Name" % (s + 1)], x + 2, y + 34, 74, 30, name="ldn%d" % s)
-        bpv.alpha_composite(off, (x, y))
-    brow.place(def_text("skBrInfo", 316, 34, 14, "ffd8dade", "horizontallyCentred verticallyCentred"), P["Browser Info"], 930, 560, 316, 34, name="info")
-    bd_.text((1088, 577), "DATEI 1/14  ORDNER 1/7", font=font(F_TIT, 14), fill=(216, 218, 222), anchor="mm")
-    bpv.convert("RGB").save(os.path.join(PREV, "preview_browser.png"))
+    AMB, WHT, GRY = (255, 181, 46, 255), (232, 233, 236, 255), (150, 153, 160, 255)
+    def icon(d, kind, x, y, q):                          # x, y = middle, q = scale
+        L = lambda pts, c, w=2.4: d.line([(x + a * q, y + b * q) for a, b in pts], fill=c, width=int(w * q), joint="curve")
+        R_ = lambda a, b, c_, d_, r, f, o=None: d.rounded_rectangle([x + a * q, y + b * q, x + c_ * q, y + d_ * q], r * q, fill=f, outline=o, width=int(2 * q))
+        E = lambda r, f, o=None: d.ellipse([x - r * q, y - r * q, x + r * q, y + r * q], fill=f, outline=o, width=int(2 * q))
+        if kind == 1: R_(-15, -11, -1, 2, 3, (176, 134, 60, 255)); R_(-15, -7, 15, 12, 3, (214, 164, 74, 255))
+        elif kind == 2: R_(-15, -9, 15, 9, 4, (70, 74, 82, 255), (170, 174, 182, 255)); d.ellipse([x + 6 * q, y - 2.5 * q, x + 11 * q, y + 2.5 * q], fill=(110, 230, 130, 255)); L([(-10, 0), (1, 0)], (170, 174, 182, 255))
+        elif kind in (3, 6):
+            c = WHT if kind == 3 else GRY; k_ = 1.0 if kind == 3 else 0.75
+            for n_, h_ in enumerate([4, 9, 13, 7, 11, 5]): L([((-12.5 + n_ * 5) * k_, -h_ * k_), ((-12.5 + n_ * 5) * k_, h_ * k_)], c, 2.6 * k_)
+        elif kind in (4, 5): E(15, (20, 20, 22, 255), (120, 122, 128, 255)); E(10, None, (62, 64, 70, 255)); E(5.5, AMB); E(1.5, (20, 20, 22, 255))
+        elif kind == 7:
+            R_(-6, -15, 6, 3, 6, AMB); d.arc([x - 11 * q, y - 9 * q, x + 11 * q, y + 9 * q], 0, 180, fill=WHT, width=int(2.4 * q)); L([(0, 9), (0, 15)], WHT); L([(-6, 15), (6, 15)], WHT)
+    def br_row(kind, w=618, h=58):
+        q = 3; im = Image.new("RGBA", (w * q, h * q), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        if kind == 0: return im.resize((w, h), Image.LANCZOS)
+        x0 = 34 if kind == 6 else 0
+        base = (44, 45, 49, 255) if kind in (3, 4, 5) else (30, 31, 34, 255) if kind == 6 else (36, 37, 41, 255)
+        d.rounded_rectangle([x0 * q + q, q, (w - 1) * q, (h - 1) * q], 8 * q, fill=base, outline=(66, 68, 74, 255), width=q)
+        icon(d, kind, (x0 + 32) * q, h / 2 * q, q)
+        if kind in (4, 5):
+            d.rounded_rectangle([(w - 74) * q, 6 * q, (w - 8) * q, (h - 6) * q], 6 * q, fill=(62, 64, 70, 255), outline=(96, 98, 106, 255), width=q)
+            cx, cy = (w - 41) * q, h / 2 * q; pts = [(-9, -5), (0, 5), (9, -5)] if kind == 4 else [(-9, 5), (0, -5), (9, 5)]
+            d.line([(cx + a * q, cy + b * q) for a, b in pts], fill=AMB, width=4 * q, joint="curve")
+        elif kind in (1, 2, 7): d.line([((w - 44) * q, h * q / 2 - 8 * q), ((w - 36) * q, h * q / 2), ((w - 44) * q, h * q / 2 + 8 * q)], fill=GRY, width=3 * q, joint="curve")
+        elif kind in (3, 6):                             # grip: this can be carried
+            for a in (0, 1):
+                for b in (-1, 0, 1): d.ellipse([(w - 40 + a * 9 - 2) * q, (h / 2 + b * 9 - 2) * q, (w - 40 + a * 9 + 2) * q, (h / 2 + b * 9 + 2) * q], fill=(110, 113, 120, 255))
+        return im.resize((w, h), Image.LANCZOS)
+    rk = [br_row(k_) for k_ in range(8)]; rk_fn = save(strip_of(rk), "sk_brrow_f8.png")
+    sb_, sf_ = sel_bar_strip(622, 58, 62, 8)
+    for r in range(8): disp(brow, "skBrRow", rk_fn, 8, "Row Kind %d" % (r + 1), FX, FY + r * 62, 618, 58, (B0,))
+    disp(brow, "skBrSel", save(sb_, "sk_brsel_f9.png"), 9, "Row Sel", FX - 2, FY, 622, 7 * 62 + 58, (B0,))
+    for r in range(8):
+        brow.place(def_text("skBrT", 450, 32, 25, "ffeceef2"), P["List %d" % (r + 1)], FX + 62 + 24, FY + r * 62 + 5, 450, 30, name="brt%d" % r); cond(brow, B0)
+        brow.place(def_text("skBrI", 450, 20, 16, "ff9a9da6"), P["Row Info %d" % (r + 1)], FX + 62 + 24, FY + r * 62 + 34, 450, 20, name="bri%d" % r); cond(brow, B0)
+    def br_pad(n_, st, w=126, h=120):
+        q = 3; im = Image.new("RGBA", (w * q, h * q), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        body = [(50, 51, 56), (86, 64, 26), (150, 104, 24), (40, 48, 60), (56, 52, 44)][st]; edge = [(92, 94, 102), AMB[:3], (255, 226, 150), (110, 160, 230), (214, 164, 74)][st]
+        d.rounded_rectangle([2 * q, 2 * q, (w - 2) * q, (h - 2) * q], 12 * q, fill=body + (255,), outline=edge + (255,), width=(4 if st in (1, 2) else 2) * q)
+        d.text((14 * q, 12 * q), str(n_), font=font(F_BOLD, 26 * q), fill=(255, 226, 150, 255) if st in (1, 2) else (170, 173, 182, 255), anchor="la")
+        if st == 2:
+            cx, cy = (w - 28) * q, 28 * q; d.line([(cx, cy - 11 * q), (cx, cy + 9 * q)], fill=(255, 255, 255, 255), width=4 * q); d.line([(cx - 8 * q, cy + 1 * q), (cx, cy + 10 * q), (cx + 8 * q, cy + 1 * q)], fill=(255, 255, 255, 255), width=4 * q, joint="curve")
+        return im.resize((w, h), Image.LANCZOS)
+    for s_ in range(8):
+        x, y = 726 + (s_ % 4) * 134, 124 + (0 if s_ >= 4 else 128)
+        fr = [br_pad(s_ + 1, k_) for k_ in range(5)]
+        disp(brow, "skBp%d" % s_, save(strip_of(fr), "sk_bp%d_f5.png" % s_), 5, "Load Pad %d" % (s_ + 1), x, y, 126, 120, (B0,))
+        for d_, Ln in enumerate("AB"):
+            brow.place(def_text("skBpN", 118, 40, 16, "ffeceef2", "horizontallyCentred verticallyCentred"), P["%s Slot %d Name" % (Ln, s_ + 1)], x + 4, y + 66, 118, 40, name="bpn%s%d" % (Ln, s_)); cond(brow, B0, deck_is(d_))
+        bpv.alpha_composite(fr[1 if s_ == 0 else 2 if s_ == 5 else 0], (x, y))
+    def field(key_, w, h, a, b, x, y, *c):
+        brow.place(touch_field(key_, w, h), P[a], x, y, w, h, extra_map=[{"key": "DataY", "value": "Parameter %d" % P[b]}], name=key_); cond(brow, *c)
+    field("skBrField", FWD, FHT, "Browser X", "Browser Y", FX, FY, B0)
+    # ---- keys above the field ----
+    def tapkey(pn, nm, lab, x, y, w, h, style="dark", conds=()):
+        on, off, on_i, off_i = key(nm, w, h, lab, False, style)
+        brow.place(def_toggle("skTg_%s_%dx%d" % (nm, w, h), off, off, w, h), P[pn], x, y, w, h, name=nm)
+        if conds: cond(brow, *conds)
+        return off_i
+    brow.place(def_text("skPath", 780, 38, 23, "ffffb52e"), P["Path"], 146, 8, 780, 38, name="path")
+    for pn, nm, lab, x, w in [("Folder Back", "back", "ZURUECK", 14, 110), ("Drives", "drives", "LAUFWERKE", 946, 156), ("Vocals", "vocals", "VOCALS", 1110, 156)]:
+        bpv.alpha_composite(tapkey(pn, nm, lab, x, 9, w, 36, "silver" if nm != "back" else "dark", (B0,)), (x, 9))
+    sb_s, sb_f = scrollbar_strip(46, 492)
+    brow.place(def_slider("skBrScroll", save(sb_s, "sk_brscroll_f31.png"), 31, 46, 492, "Vertical"), P["Browser Pos"], 650, FY, 46, 492, name="scroll"); cond(brow, B0)
+    bpv.alpha_composite(sb_f[30], (650, FY))
+    brow.place(def_text("skBrHelp", 640, 34, 23, "ffffb52e", "horizontallyCentred verticallyCentred"), P["Browser Help"], 38, 572, 640, 34, name="help"); cond(brow, B0)
+    segments(brow, bpv, "Deck", ["DECK A", "DECK B"], 726, 62, 260, 50, gap=8, conds=(B0,))
+    on, off, on_i, off_i = key("bearbeiten", 394, 64, "PAD BEARBEITEN", False, "silver")
+    brow.place(def_segment("skBrEdit", on, off, 394, 64, 1, 2), P["Edit"], 726, 386, 394, 64, name="edit"); cond(brow, B0); bpv.alpha_composite(off_i, (726, 386))
+    bpv.alpha_composite(tapkey("Pad Clear", "leeren", "LEEREN", 1128, 386, 126, 64, "dark", (B0,)), (1128, 386))
+    toggle(brow, bpv, "Preview", "preview", "VORHOEREN", 726, 462, 260, 56, conds=(B0,))
+    toggle(brow, bpv, "Auto Preview", "autoprev", "AUTO-HOEREN", 994, 462, 260, 56, conds=(B0,), on_prev=True)
+    toggle(brow, bpv, "Sub Folders", "subdirs", "UNTERORDNER", 726, 528, 172, 44, conds=(B0,))
+    toggle(brow, bpv, "Rescan", "rescan", "NEU LESEN", 906, 528, 172, 44, conds=(B0,))
+    brow.place(def_text("skBrInfo", 168, 44, 18, "ffd8dade", "horizontallyCentred verticallyCentred"), P["Browser Info"], 1086, 528, 168, 44, name="info"); cond(brow, B0)
+    # ---- the editor ----
+    ed_bg = V.flat_bg([((14, 52, 1266, 614), "")], [(26, 60, 820, 100), (834, 60, 1254, 100), (34, 110, 1246, 298)], lambda S: [(40 * S, 318 * S, "START UND ENDE MIT DEM FINGER SCHIEBEN · TIPPEN = AB HIER HOEREN · DANEBEN ZIEHEN = VERSCHIEBEN", font(F_MED, 13 * S), "la", 0),
+                (130 * S, 356 * S, "START", font(F_SEMI, 13 * S), "mm", S), (404 * S, 356 * S, "ENDE", font(F_SEMI, 13 * S), "mm", S), (720 * S, 356 * S, "ZOOM", font(F_SEMI, 13 * S), "mm", S), (40 * S, 506 * S, "ANDERES PAD", font(F_SEMI, 13 * S), "la", S)])
+    epv = ed_bg.copy()
+    brow.image("edbg", save(ed_bg.crop((0, 48, 1280, 628)), "sk_bg_edit.png"), 0, 48, 1280, 580); cond(brow, B1)
+    for nm, x, w, pn, al in [("edN", 38, 770, "Edit Name", "left verticallyCentred"), ("edL", 846, 396, "Edit Length", "right verticallyCentred")]:
+        brow.place(def_text("sk_%s" % nm, w, 40, 26, "ffffb52e", al), P[pn], x, 60, w, 40, name=nm); cond(brow, B1)
+    CH, NH = 176, 22
+    cols = []
+    for st in range(4):
+        for h_ in range(NH):
+            im = Image.new("RGBA", (12, CH), [(0, 0, 0, 0), (255, 181, 46, 26), (255, 181, 46, 90), (255, 255, 255, 60)][st]); d = ImageDraw.Draw(im)
+            v = max(1, h_ / (NH - 1) * (CH / 2 - 6)); c = [(92, 94, 102, 255), (255, 181, 46, 255), (255, 226, 150, 255), (255, 255, 255, 255)][st]
+            d.rectangle([1, CH / 2 - v, 9, CH / 2 + v], fill=c)
+            if st == 2: d.rectangle([4, 0, 7, CH], fill=(255, 226, 150, 255)); d.rectangle([0, 0, 11, 16], fill=(255, 226, 150, 255)); d.rectangle([0, CH - 17, 11, CH], fill=(255, 226, 150, 255))
+            if st == 3: d.rectangle([5, 0, 6, CH], fill=(255, 255, 255, 255))
+            cols.append(im)
+    # more than 16384 px high in one strip is not allowed: 88 x 176 = 15488
+    cfn = save(strip_of(cols), "sk_wave_f88.png")
+    for c_ in range(100):
+        disp(brow, "skWave", cfn, 88, "Wave %d" % (c_ + 1), 40 + c_ * 12, 116, 12, CH, (B1,))
+        st = 2 if c_ in (22, 63) else 1 if 22 < c_ < 63 else 0
+        epv.alpha_composite(cols[st * NH + int(3 + 15 * abs(math.sin(c_ * 0.9)) * (0.5 + 0.5 * math.sin(c_ * 0.13) ** 2))], (40 + c_ * 12, 116))
+    field("skEdField", 1200, CH, "Edit X", "Edit Y", 40, 116, B1)
+    for nm, x, pn in [("edS", 34, "Edit Start"), ("edE", 308, "Edit End")]:
+        brow.place(def_text("skEdT", 250, 26, 21, "ffffb52e", "horizontallyCentred verticallyCentred"), P[pn], x, 440, 250, 26, name=nm); cond(brow, B1)
+    def stepkeys(pn, labs, n_, x, y, w, h, gap, k0):
+        for i_, lab in enumerate(labs):
+            nm = ("ed_%s_%d" % (pn, k0 + i_)).replace(" ", "").lower(); on, off, on_i, off_i = key(nm, w, h, lab, False, "dark")
+            brow.place(def_segment("skSg_" + nm, on, off, w, h, k0 + i_, n_), P[pn], x + i_ * (w + gap), y, w, h, name=nm); cond(brow, B1)
+            epv.alpha_composite(off_i, (x + i_ * (w + gap), y))
+    stepkeys("Edit Nudge", ["<", ">"], 5, 34, 372, 121, 60, 8, 1); stepkeys("Edit Nudge", ["<", ">"], 5, 308, 372, 121, 60, 8, 3)
+    stepkeys("Edit Zoom", ["-", "+", "ALLES"], 4, 582, 372, 88, 60, 8, 1)
+    epv.alpha_composite(tapkey("Edit Whole", "edall", "GANZER SONG", 880, 372, 180, 60, "dark", (B1,)), (880, 372))
+    toggle(brow, epv, "Edit Snap", "edsnap", "EINRASTEN", 1068, 372, 178, 60, conds=(B1,), on_prev=True)
+    epv.alpha_composite(tapkey("Edit Play", "edplay", "VORHOEREN", 880, 440, 180, 60, "dark", (B1,)), (880, 440))
+    on, off, on_i, off_i = key("fertig", 178, 60, "FERTIG", False, "silver")
+    brow.place(def_segment("skEdDone", on, off, 178, 60, 0, 2), P["Edit"], 1068, 440, 178, 60, name="done"); cond(brow, B1); epv.alpha_composite(off_i, (1068, 440))
+    for d_, Ln in enumerate("AB"): segments(brow, epv if d_ == 0 else None, "%s Slot" % Ln, ["PAD %d" % (i_ + 1) for i_ in range(8)], 34, 530, 145, 62, gap=7, conds=(B1, deck_is(d_)))
+    # previews
+    bd_ = ImageDraw.Draw(bpv); ed_ = ImageDraw.Draw(epv)
+    demo = [(1, "MEINE BEATS", "ORDNER"), (5, "NAS - NY STATE OF MIND", "GANZER SONG, 14 SCHNIPSEL"), (6, "NAS CHOP 01", "SCHNIPSEL 1"), (6, "NAS CHOP 02", "SCHNIPSEL 2"), (4, "ROOSEVELT 1941", "GANZER SONG, 6 SCHNIPSEL"), (3, "AHH", ""), (3, "FRESH", ""), (3, "BREAK 92", "")]
+    for r, (k_, t, i_) in enumerate(demo):
+        bpv.alpha_composite(rk[k_], (FX, FY + r * 62)); bd_.text((FX + 86, FY + r * 62 + 20), t, font=font(F_TIT, 19), fill=WHT, anchor="lm"); bd_.text((FX + 86, FY + r * 62 + 44), i_, font=font(F_TIT, 12), fill=GRY, anchor="lm")
+    bpv.alpha_composite(sf_[2], (FX - 2, FY)); bd_.text((358, 589), "JETZT AUF EIN PAD ZIEHEN", font=font(F_TIT, 17), fill=AMBER, anchor="mm"); bd_.text((146, 27), "USB STICK > SONGS", font=font(F_TIT, 18), fill=AMBER, anchor="lm")
+    for s_, t in enumerate(["AHH", "FRESH", "BREAK 92", "NAS CHOP 04", "-", "-", "YEAH", "WHOOP"]): bd_.text((726 + (s_ % 4) * 134 + 63, 124 + (0 if s_ >= 4 else 128) + 86), t, font=font(F_TIT, 12), fill=WHT, anchor="mm")
+    ed_.text((38, 80), "PAD 1  NAS - NY STATE OF MIND", font=font(F_TIT, 20), fill=AMBER, anchor="lm"); ed_.text((1242, 80), "LAENGE 0:22.140", font=font(F_TIT, 20), fill=AMBER, anchor="rm")
+    ed_.text((159, 453), "START 0:41.300", font=font(F_TIT, 16), fill=AMBER, anchor="mm"); ed_.text((433, 453), "ENDE 1:03.440", font=font(F_TIT, 16), fill=AMBER, anchor="mm")
+    bpv.convert("RGB").save(os.path.join(PREV, "preview_browser.png")); epv.convert("RGB").save(os.path.join(PREV, "preview_edit.png"))
 
     # ================= LIVE: resample + live scratch =================
     def lv_items(S):
@@ -970,9 +1024,9 @@ def main():
                (40 * S, 582 * S, "ORDNER: MPC DOCUMENTS / SKRATCHA MIDI", fS, "la", 0)]
         rows = [("NOTE 96", "HAND AUF DER PLATTE (LAENGE)"), ("PITCH BEND", "BEWEGUNG, GERADE = STEHT"), ("CC 16", "STELLE IM SAMPLE"),
                 ("NOTE 97", "CUT (LAENGE)"), ("CC 8", "CROSSFADER A - B"), ("104 - 111", "SAMPLE 1 - 8"), ("98 / 99", "START / STOP"),
-                ("100 / 101", "DECK A / DECK B"), ("102 / 103", "CUE / REVERSE"), ("112 / 113", "33 / 45"), ("NOTE 114", "SLIP"), ("CC 14 / 15", "PITCH / VOLUME")]
+                ("100 / 101", "DECK A / DECK B"), ("102 / 103", "CUE / REVERSE"), ("112 / 113", "33 / 45"), ("NOTE 114", "SLIP"), ("NOTE 115", "TRACK MUTE (NICHT LOESCHEN)"), ("CC 14 / 15", "PITCH / VOLUME")]
         for k, (a_, b_) in enumerate(rows):
-            it += [(680 * S, (130 + k * 39) * S, a_, fB, "la", 0), (860 * S, (130 + k * 39) * S, b_, fM, "la", 0)]
+            it += [(680 * S, (128 + k * 36) * S, a_, fB, "la", 0), (860 * S, (128 + k * 36) * S, b_, fM, "la", 0)]
         return it
     hp3 = help_page(3, [((14, 66, 626, 614), ""), ((640, 66, 1266, 614), "")], [(36, 188, 604, 238), (36, 518, 604, 568)], h3)
     H3 = (help_is(3),)
@@ -1082,8 +1136,9 @@ def main():
         knobs(setup, spv, names, 190, 22 + r * 146, 165)
     for i, (pn, nm, lab, onp) in enumerate([("Slip", "slipS", "SLIP", False), ("Hamster", "hamsterS", "HAMSTER", False), ("Strip Dir", "sdir", "STRIP INVERT", False),
                                            ("Pad Base", "padbase", "PAD 1 = C#1", False), ("Deck On", "deckonS", "DECK ON", True), ("Reverse", "revS", "REVERSE", False),
-                                           ("Click", "clickS", "LEHRER-KLICK", True), ("Auto Preview", "apS", "AUTO-HOEREN", True)]):
-        toggle(setup, spv, pn, nm, lab, 880 + (i % 2) * 186, 60 + (i // 2) * 120, 176, 70, "dark", on_prev=onp)
+                                           ("Click", "clickS", "LEHRER-KLICK", True), ("Fire", "fireS", "PAD = PLAY", False),
+                                           ("MPC Start Stop", "hostS", "MPC START/STOP", True), ("Track Mute", "muteS", "TRACK MUTE", True)]):
+        toggle(setup, spv, pn, nm, lab, 880 + (i % 2) * 186, 60 + (i // 2) * 90, 176, 70, "dark", on_prev=onp)
     segments(setup, spv, "Language", ["DEUTSCH", "ENGLISH"], 880, 532, 176, 44, gap=10)
     spv.convert("RGB").save(os.path.join(PREV, "preview_setup.png"))
 
@@ -1115,7 +1170,7 @@ def main():
         return m
     deck_rows = [["Crossfader", "Fader Curve", "Strip Range", "Level"], ["Pitch", "Deck Volume", "A Volume", "B Volume"],
                  ["Smooth", "Catch", "Cut Lag", "Crackle"], ["Style", "Lesson BPM", "A Pitch", "B Pitch"]]
-    br_rows = [["Folder", "File", "Crossfader", "Level"], ["Folder Pos", "File Pos", None, None]]
+    br_rows = [["Browser Pos", None, "Crossfader", "Level"]]
     le_rows = [["Crossfader", "Lesson BPM", "Strip Range", "Level"], ["Smooth", "Fader Curve", None, None]]
     su_rows = [names for _, names in rows]
     info_rows = [["Crossfader", "Level", "A Pitch", "B Pitch"]]

@@ -103,4 +103,30 @@ inline bool decodeAudio(const std::string& path, double maxSeconds, AudioData& o
     return true;
 }
 
+// Decodes in pieces: sink(interleaved, frames, channels, rate) returns false to stop. No big buffer for long songs.
+template <class Sink> bool decodeChunks(const std::string& path, Sink sink)
+{
+    constexpr size_t kN = 16384;
+    const std::string e = lowerExt(path);
+    std::vector<float> buf;
+    if (e == "mp3")
+    {
+        drmp3 f; if (!drmp3_init_file(&f, path.c_str(), nullptr)) return false;
+        const unsigned ch = f.channels ? f.channels : 1; buf.resize(kN * ch);
+        while (const size_t n = (size_t)drmp3_read_pcm_frames_f32(&f, kN, buf.data())) if (!sink(buf.data(), n, ch, (double)f.sampleRate)) break;
+        drmp3_uninit(&f); return true;
+    }
+    if (e == "flac")
+    {
+        drflac* f = drflac_open_file(path.c_str(), nullptr); if (f == nullptr) return false;
+        const unsigned ch = f->channels ? f->channels : 1; buf.resize(kN * ch);
+        while (const size_t n = (size_t)drflac_read_pcm_frames_f32(f, kN, buf.data())) if (!sink(buf.data(), n, ch, (double)f->sampleRate)) break;
+        drflac_close(f); return true;
+    }
+    drwav f; if (!drwav_init_file(&f, path.c_str(), nullptr)) return false;
+    const unsigned ch = f.channels ? f.channels : 1; buf.resize(kN * ch);
+    while (const size_t n = (size_t)drwav_read_pcm_frames_f32(&f, kN, buf.data())) if (!sink(buf.data(), n, ch, (double)f.sampleRate)) break;
+    drwav_uninit(&f); return true;
+}
+
 } // namespace skr

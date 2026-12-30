@@ -7,7 +7,7 @@
 //   note 102 CUE       note 103 REVERSE (held)        note 114 SLIP (held)
 //   note 104-111 SAMPLE 1-8                           note 112 = 33, note 113 = 45
 //   pitch bend         the hand's way since HAND: +/- 8192 = +/- 2 turns; a flat line = the record stands
-//   CC 16 (+ 48 fine)  where on the record the hand grabs: 0 = start, 127 = end of the sample
+//   CC 16 (+ 48, 49 fine)  where on the record the hand grabs: 0 = start, 127 = end of the sample
 //   CC 8 crossfader (0 = A, 127 = B)   CC 14 pitch (64 = middle)   CC 15 deck volume
 //
 // The way is sent every 8 ms, but only while it changes. Playing it back, a smooth line is drawn through the points, so
@@ -25,7 +25,7 @@
 namespace skrtake {
 
 enum { kHand = 96, kCut, kStart, kStop, kDeckA, kDeckB, kCue, kRev, kSample = 104, k33 = 112, k45, kSlip, kLast = kSlip,
-       kCcFader = 8, kCcPitch = 14, kCcVol = 15, kCcPos = 16, kCcPosLo = 48 };
+       kCcFader = 8, kCcPitch = 14, kCcVol = 15, kCcPos = 16, kCcPosLo = 48, kCcPosFine = 49, kGateNote = 115 };
 constexpr int kChannel = 15;                  // MIDI channel 16, the same as STRUMMA: one track setting for both
 constexpr double kBendTurns = 2.0;            // pitch bend +/- 8192
 constexpr double kKnotSec = 0.008;            // a point of the way every 8 ms
@@ -35,7 +35,7 @@ constexpr double kLag = kPlayDelay + 2.0 * kTau;   // a take plays this much lat
 
 inline bool isTakeNote(int n) { return n >= kHand && n <= kLast; }
 
-struct Out { uint64_t ns = 0; double sec = 0.0; float bpm = 120.0f; double ppq = -1.0; uint8_t b[3] = {0, 0, 0}; bool setup = false; int off = 0; };
+struct Out { uint64_t ns = 0; double sec = 0.0; float bpm = 120.0f; double ppq = -1.0; uint8_t b[3] = {0, 0, 0}; bool setup = false, gate = false; int off = 0; };
 
 // audio thread -> sender thread
 class Ring
@@ -89,7 +89,8 @@ public:
     int hands() const { int n = 0; for (const Out& o : ev_) if ((o.b[0] & 0xF0) == 0x90 && o.b[1] == kHand && o.b[2]) ++n; return n; }
 
     // standard MIDI file, one track, 960 ticks; song running: placed from the bar line, tempo = the song's
-    std::vector<uint8_t> midiFile() const
+    // gates: the markers for track mute (note 115, sixteenths) under the whole take
+    std::vector<uint8_t> midiFile(bool gates = false) const
     {
         std::vector<uint8_t> t;
         if (ev_.empty()) return t;
@@ -105,13 +106,21 @@ public:
         put({0, 0xFF, 0x51, 3, (int)(us >> 16 & 255), (int)(us >> 8 & 255), (int)(us & 255)});
         put({0, 0xFF, 0x58, 4, 4, 2, 24, 8});
         long long last = 0; bool held[128] = {};
+        const double endBeat = first + (ev_.back().sec - ev_.front().sec) * bpm / 60.0;
+        const long long lastGate = gates && anchor != nullptr ? (long long)std::ceil(endBeat / 4.0) * 16 : 0; long long gate = 0; bool gOn = false;
+        auto gatesTo = [&](long long tick) {
+            while (gate < lastGate && gate * 240 + (gOn ? 168 : 0) <= tick)
+            { const long long t2 = gate * 240 + (gOn ? 168 : 0); var((uint32_t)(t2 - last)); last = t2; put({gOn ? 0x80 : 0x90, kGateNote, gOn ? 0 : 1}); if (gOn) ++gate; gOn = !gOn; }
+        };
         for (const Out& o : ev_)
         {
             const double beats = first + (o.sec - ev_.front().sec - kLag) * bpm / 60.0;
             long long tick = (long long)std::llround(std::max(0.0, beats) * 960.0); if (tick < last) tick = last;
+            gatesTo(tick);
             var((uint32_t)(tick - last)); last = tick; put({o.b[0] & 0xF0, o.b[1], o.b[2]});        // the file: channel 1, so it lands on the track it is dropped on
             if ((o.b[0] & 0xE0) == 0x80) held[o.b[1] & 127] = (o.b[0] & 0xF0) == 0x90 && o.b[2] != 0;
         }
+        gatesTo(1LL << 40);
         for (int n = 0; n < 128; ++n) if (held[n]) { var(n == 0 ? 0 : 1); put({0x80, n, 0}); }
         put({0, 0xFF, 0x2F, 0});
         std::vector<uint8_t> f = {'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 960 >> 8, 960 & 255, 'M', 'T', 'r', 'k',

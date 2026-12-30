@@ -17,7 +17,7 @@ constexpr int N = 128;
 struct Rig
 {
     SKRATCHA p; std::vector<float> l = std::vector<float>(N), r = l; float* o[2] = {l.data(), r.data()};
-    long long n = 0; std::vector<double> x, g, vel; std::vector<float> out; std::vector<skrtake::Out> sent; double ppq0 = -1; bool collect = true;
+    long long n = 0; std::vector<double> x, g, vel; std::vector<float> out; std::vector<skrtake::Out> sent; double ppq0 = -1; bool rec = false; bool collect = true;
     std::vector<mpc::MidiEvent> q;
     Rig() { p.prepare(44100, N); p.reset(); }
     double now() const { return n / 44100.0; }
@@ -26,7 +26,7 @@ struct Rig
         if (ev) while (*at < ev->size() && (*ev)[*at].t + t0 < (n + N) / 44100.0)
         { const Ev& e = (*ev)[(*at)++]; mpc::MidiEvent m; m.size = 3; memcpy(m.data, e.b, 3); m.sampleOffset = std::max(0, std::min(N - 1, (int)std::lround((e.t + t0) * 44100.0 - n))); q.push_back(m); }
         mpc::ProcessContext c; c.outputs = o; c.numOutputs = 2; c.numFrames = N; c.sampleRate = 44100; c.midi = q.data(); c.numMidiEvents = (int)q.size();
-        if (ppq0 >= 0) { c.transport.valid = c.transport.playing = c.transport.ppqValid = c.transport.tempoValid = true; c.transport.bpm = 92; c.transport.ppqPos = ppq0 + now() * 92 / 60; }
+        if (ppq0 != -1) { c.transport.valid = c.transport.playing = c.transport.ppqValid = c.transport.tempoValid = true; c.transport.bpm = 92; c.transport.recording = rec; c.transport.ppqPos = ppq0 + now() * 92 / 60; }
         p.process(c); q.clear(); n += N;
         SKRATCHA::Deck& D = p.deck_[p.activeDeck_]; x.push_back(D.x / D.samplesPerRev * 360.0); g.push_back(D.gain * D.cutGain); vel.push_back(D.handActive ? 1 : 0);
         out.insert(out.end(), l.begin(), l.end());
@@ -135,18 +135,73 @@ int main()
         int w = 0; std::string s; for (auto& c : t) if (skrvoc::classify(c.d, c.f) != c.c) { ++w; s += std::string(c.f) + "=" + std::to_string(skrvoc::classify(c.d, c.f)) + " "; }
         check(w == 0, "vocal names", s);
     }
-    if (SKRATCHA::isDir("/media/skrtest"))                      // a made-up drive: search, list, load
+    if (SKRATCHA::isDir("/media/skrtest/Songs"))                      // a made-up drive (tools/make_test_drive.py)
     {
+        typedef SKRATCHA S;
         Rig b; b.run(0.2); auto real = [&](double s) { for (int i = 0; i < (int)(s * 200); ++i) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); b.block(); } };
-        real(0.3); b.set(SKRATCHA::kVocals, 1); real(3.0);
-        std::string all; { std::lock_guard<std::mutex> lk(b.p.textMutex_); for (auto& f : b.p.files_) all += f + "\n"; for (auto& d : b.p.dirs_) all += d.name + "\n"; }
-        check(all.find("/media/skrtest/Packs/Vocals/Female 0100.wav") != std::string::npos && all.find("Kick") == std::string::npos && all.find("FRESH") != std::string::npos, "vocals of a drive found", std::to_string(b.p.numFiles_.load()) + " sounds, path " + b.p.cwd_);
-        const int top0 = b.p.fileTop_.load(); b.p.setNormalised(SKRATCHA::kFileScroll, 0.7f); real(0.05); b.p.setNormalised(SKRATCHA::kFileScroll, 0.95f); real(1.0);
-        check(b.p.fileTop_.load() > top0 + 6, "swipe scrolls and runs on", std::to_string(top0) + " -> " + std::to_string(b.p.fileTop_.load()));
-        const int row = b.p.fileTop_.load() + 2; b.p.setNormalised(SKRATCHA::kFTap + 2, 1.0f); real(0.6);
-        std::string want; { std::lock_guard<std::mutex> lk(b.p.textMutex_); want = b.p.files_[row]; }
-        check(b.p.want_[0][b.p.getInt(SKRATCHA::kASlot)] == want && b.p.fileTop_.load() == row - 2, "tap loads it into the slot, the list stays", want);
-        b.p.setNormalised(SKRATCHA::kFolderBackTap, 1.0f); real(0.4); check(b.p.cwd_.empty(), "back = all drives");
+        // a finger on the browser field: from / to in pixels, over `t` seconds
+        auto fieldPut = [&](int px, int py, double w, double h, double x, double y) { b.p.setNormalised(px, (float)std::max(0.001, x / w)); b.p.setNormalised(py, (float)std::max(0.001, 1.0 - y / h)); };
+        auto drag = [&](double x0, double y0, double x1, double y1, double t, bool ed = false) {
+            const int px = ed ? S::kEdX : S::kBrX, py = ed ? S::kEdY : S::kBrY; const double w = ed ? 1200 : 1236, h = ed ? 176 : 500; const int n = std::max(1, (int)(t / 0.02));
+            for (int i = 0; i <= n; ++i) { fieldPut(px, py, w, h, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); real(0.02); }
+            real(0.7); };
+        auto row = [&](const std::string& t) { std::lock_guard<std::mutex> lk(b.p.textMutex_); for (size_t i = 0; i < b.p.rows_.size(); ++i) if (b.p.rows_[i].text.find(t) != std::string::npos) return (int)i - b.p.rowTop_.load(); return -1; };
+        auto count = [&] { std::lock_guard<std::mutex> lk(b.p.textMutex_); return (int)b.p.rows_.size(); };
+        auto ry = [](int r) { return r * 62.0 + 30.0; }; auto padX = [](int p) { return 700.0 + (p % 4) * 134.0 + 60.0; }; auto padY = [](int p) { return 58.0 + (p < 4 ? 128.0 : 0.0) + 60.0; };
+        real(0.4); { std::lock_guard<std::mutex> lk(b.p.textMutex_); b.p.cwd_ = "/media/skrtest"; } b.p.listReq_.store(true); real(0.8);
+        int r = row("SONGS"); check(r >= 0, "drive opens, folders in the list", std::to_string(count()) + " rows");
+        drag(200, ry(r), 200, ry(r), 0.04); real(0.4);
+        check(b.p.cwd_ == "/media/skrtest/Songs" && count() == 3, "18 files = 3 entries (two songs, one sound)", b.p.cwd_ + " " + std::to_string(count()));
+        r = row("BIG SONG"); drag(580, ry(r), 580, ry(r), 0.04); check(count() == 15, "arrow shows the snippets below their song", std::to_string(count()));
+        drag(200, 400, 204, 100, 0.2); check(b.p.rowTop_.load() >= 4, "swipe scrolls", std::to_string(b.p.rowTop_.load()));
+        b.p.rowTop_.store(0); r = row("BIG SONG"); drag(580, ry(r), 580, ry(r), 0.04); check(count() == 3, "arrow closes it");
+        r = row("BIG SONG"); drag(200, ry(r), padX(3), padY(3), 0.4); real(4.0);
+        const Record* R = b.p.deck_[0].slot[3];
+        check(b.p.want_[0][3] == "/media/skrtest/Songs/Big Song.wav" && R && std::fabs(R->length / R->sampleRate - 150.0) < 0.1 && R->compact, "song dragged onto pad 4: all 150 s are there", R ? num(R->length / R->sampleRate) + " s" : "none");
+        check(b.p.getInt(S::kASlot) == 3 && !b.p.getBool(S::kPlay), "pad chosen, nothing starts by itself");
+        r = row("NIGHT TALK"); drag(200, ry(r), padX(5), padY(5), 0.4); real(1.0);
+        const Record* T = b.p.deck_[0].slot[5]; check(T && std::fabs(T->length / T->sampleRate - 10.0) < 0.01, "only snippets: joined to the whole song", T ? num(T->length / T->sampleRate) + " s" : "none");
+        drag(padX(5), padY(5), padX(6), padY(6), 0.3); real(1.0); check(b.p.want_[0][6] == "+/media/skrtest/Songs/Night Talk 01.wav", "pad onto pad = swap", b.p.want_[0][6]);
+        r = row("ZED"); drag(200, ry(r), 200, ry(r), 0.04); check(b.p.selPath_ == "/media/skrtest/Songs/Zed.wav" && b.p.want_[0][6][0] == '+', "tap only listens");
+        // ---- editor on pad 4 ----
+        drag(padX(3), padY(3), padX(3), padY(3), 0.04); b.set(S::kEdit, 1); real(3.0);
+        check(b.p.edOut_ > 149.9 * 44100 && b.p.edSong_, "editor shows the song", b.p.edTxt_[0] + " | " + b.p.edTxt_[3]);
+        drag(2, 80, 400, 80, 0.3, true); real(2.0);                     // start to about 50 s; attacks sit at every 2 s
+        const Spec sp = parseSpec(b.p.want_[0][3]); check(std::fabs(sp.in * 1e-6 - 50.0) < 0.15, "START marker dragged and snapped to the attack", num(sp.in * 1e-6, "%.4f"));
+        R = b.p.deck_[0].slot[3]; check(R && std::fabs(R->length / R->sampleRate - (150.0 - sp.in * 1e-6)) < 0.01, "the pad plays only that part", R ? num(R->length / R->sampleRate) : "-");
+        for (int i = 0; i < 5; ++i) { b.set(S::kEdZoom, 2); real(0.05); } const double sp0 = (b.p.edV1_ - b.p.edV0_) / 44100; check(sp0 < 6.0 && b.p.edV0_ <= b.p.edIn_ && b.p.edV1_ >= b.p.edIn_, "zoom stays on the marker", num(sp0) + " s wide");
+        drag(900, 80, 900, 80, 0.04, true); check(b.p.getBool(S::kBrPreview) || b.p.prevGen_.load() > 0, "tap plays from there"); b.set(S::kBrPreview, 0);
+        std::vector<uint8_t> st; b.p.saveExtraState(st);
+        b.set(S::kEdit, 0); real(0.2);
+        { Rig c; c.p.loadExtraState(st.data(), st.size()); check(c.p.want_[0][3] == b.p.want_[0][3] && c.p.want_[0][6] == b.p.want_[0][6] && !c.p.fireOff_.load(), "project keeps song and trim", ""); }
+        b.p.setNormalised(S::kBpClear, 1.0f); real(0.5); check(b.p.want_[0][3].empty() && b.p.deck_[0].slot[3] && b.p.deck_[0].slot[3]->lv[0][0][100] == 0.0f, "LEEREN empties the pad");
+        b.p.setNormalised(S::kFolderBackTap, 1.0f); real(0.4); check(b.p.cwd_ == "/media/skrtest", "back = the folder above", b.p.cwd_);
+        b.p.setNormalised(S::kVocals, 1); real(3.0); check(b.p.cwd_ == "@voc" && count() > 0, "vocals found on the drives", std::to_string(count()) + " kinds");
+        drag(200, 30, 200, 30, 0.04); real(0.6); check(count() > 0 && b.p.cwd_.size() > 5, "open one kind", b.p.cwd_ + " " + std::to_string(count()) + " entries, " + std::to_string(b.p.navSounds_.size()) + " files");
+        b.p.setNormalised(S::kBrHome, 1.0f); real(0.4); check(b.p.cwd_.empty(), "LAUFWERKE = all drives");
+    }
+    // ---- 6. pads, START / STOP, track mute ----
+    {
+        typedef SKRATCHA S; const double beat = 60.0 / 92;
+        Rig b; b.run(1.0); auto note = [&](int n, int v) { mpc::MidiEvent m; m.size = 3; m.data[0] = v ? 0x90 : 0x80; m.data[1] = n; m.data[2] = v; b.q.push_back(m); };
+        note(37, 100); b.run(0.4); check(!b.p.getBool(S::kPlay) && b.p.deck_[0].cur >= 0, "a sample pad does not press PLAY");
+        b.ppq0 = -b.now() * 92 / 60; b.run(0.3); check(b.p.getBool(S::kPlay) && b.p.deck_[0].motorOn, "START of the MPC starts the record");
+        b.ppq0 = -1; b.run(0.3); check(!b.p.getBool(S::kPlay), "STOP stops it"); b.set(S::kPlay, 1); b.run(0.2);
+        { mpc::MidiEvent m; m.size = 3; m.data[0] = 0xB0; m.data[1] = 123; m.data[2] = 0; b.q.push_back(m); } b.run(0.1); check(!b.p.getBool(S::kPlay), "STOP while the song stands (all notes off)");
+        b.set(S::kHostPlay, 0); b.ppq0 = -b.now() * 92 / 60; b.run(0.3); check(!b.p.getBool(S::kPlay), "switched off: nothing happens"); b.ppq0 = -1; b.run(0.1); b.set(S::kHostPlay, 1);
+        // the track plays its markers; then it is muted; then not
+        auto song = [&](double beats, bool muted) { double peak = 0; b.ppq0 = -b.now() * 92 / 60; const double t0 = b.now(); long s = -1; const size_t o0 = b.out.size(); while (b.now() - t0 < beats * beat) { const long k = (long)std::floor((b.now() - t0 + (double)N / 44100) / beat * 4); if (k != s) { s = k; if (!muted) { mpc::MidiEvent m; m.size = 3; m.data[0] = 0x9F; m.data[1] = 115; m.data[2] = 1; m.sampleOffset = N - 1; b.q.push_back(m); } } b.block(); }
+            for (size_t i = o0 + (size_t)(beat * 0.5 * 44100); i < b.out.size(); ++i) peak = std::max(peak, (double)std::fabs(b.out[i])); b.ppq0 = -1; b.run(0.2); return peak; };
+        const double p1 = song(4, false), p2 = song(4, true), p3 = song(4, false);
+        check(p1 > 0.02 && p2 < 1e-4 && p3 > 0.02, "track mute: silent, and back again", num(p1) + " / " + num(p2, "%.6f") + " / " + num(p3));
+        const double p4 = [&] { b.ppq0 = -b.now() * 92 / 60; b.run(1.0); const bool m = b.p.trackMute_; note(37, 100); b.run(0.2); const bool m2 = b.p.trackMute_; b.ppq0 = -1; b.run(0.1); return m && !m2 ? 1.0 : 0.0; }();
+        {
+            Rig c; c.run(0.3); c.p.takeSend.store(true);
+            c.rec = true; const uint32_t w0 = c.p.gateCount_; c.ppq0 = -c.now() * 92 / 60; c.run(4 * beat); c.ppq0 = -1; c.run(0.1);
+            check(c.p.gateCount_ - w0 >= 15 && c.p.gateCount_ - w0 <= 17, "recording writes one marker per sixteenth", std::to_string(c.p.gateCount_ - w0));
+            c.rec = false; c.ppq0 = -c.now() * 92 / 60; c.run(4 * beat); check(!c.p.trackMute_, "recorded on another track: this one is not muted");
+        }
+        check(p4 > 0.5, "a pad brings the sound back at once");
     }
     printf("\n%d ok, %d failed\n", good, bad); return bad ? 1 : 0;
 }

@@ -8,8 +8,13 @@
 #include "mpc_plugin.h"
 #include "dsp/wav.h"
 #include "skr_audio_impl.h"
+#include "skr_group.h"
 
+#include <memory>
 #include <algorithm>
+#include <atomic>
+#include <cstdio>
+#include <cstdlib>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -30,7 +35,9 @@ namespace skr {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr int    kMipLevels = 6;          // 1x, 2x, 4x, 8x, 16x, 32x
-constexpr double kMaxSeconds = 15.0;      // per slot (16 slots in memory): longer files are cut
+constexpr double kMaxSeconds = 15.0;      // recordings
+constexpr double kSongSeconds = 900.0;    // a whole song on a pad
+constexpr double kFloatSeconds = 30.0;    // longer sounds are kept in 16 bit (half the memory)
 
 // ---- one loaded record ---------------------------------------------------------------------------------------
 struct Record
@@ -42,6 +49,8 @@ struct Record
     size_t length = 0;                         // level-0 frames
     std::vector<float> lv[kMipLevels][2];      // [level][channel]
     size_t len[kMipLevels] = {0, 0, 0, 0, 0, 0};
+    std::vector<int16_t> sv[kMipLevels][2];    // compact: the same in 16 bit
+    bool compact = false, cut = false;         // cut: not all of the song fitted into the memory
 };
 
 // A 31-tap windowed-sinc low-pass at a quarter of the sample rate (half of Nyquist), for 2:1 decimation.
@@ -64,21 +73,24 @@ struct HalfbandFir
     }
 };
 
-inline void buildMips(Record& r)
+inline float mipPut(float v, float*) { return std::fabs(v) < 1e-20f ? 0.0f : v; }
+inline int16_t mipPut(float v, int16_t*) { return (int16_t)std::lround(v < -32768.0f ? -32768.0f : v > 32767.0f ? 32767.0f : v); }
+
+template <class T> void buildMipsT(std::vector<T> (&lv)[kMipLevels][2], size_t (&len)[kMipLevels], int channels)
 {
     static const HalfbandFir fir;
     constexpr int N = HalfbandFir::N, H = (N - 1) / 2;
     for (int k = 1; k < kMipLevels; ++k)
     {
-        const size_t srcLen = r.len[k - 1];
+        const size_t srcLen = len[k - 1];
         const size_t dstLen = (srcLen + 1) / 2;
-        r.len[k] = dstLen;
-        for (int c = 0; c < r.channels; ++c)
+        len[k] = dstLen;
+        for (int c = 0; c < channels; ++c)
         {
-            const std::vector<float>& s = r.lv[k - 1][c];
-            std::vector<float>& d = r.lv[k][c];
-            d.assign(dstLen, 0.0f);
-            const float* sp = s.data();
+            const std::vector<T>& s = lv[k - 1][c];
+            std::vector<T>& d = lv[k][c];
+            d.assign(dstLen, (T)0);
+            const T* sp = s.data();
             for (size_t j = 0; j < dstLen; ++j)
             {
                 const long centre = (long)(2 * j);
@@ -86,9 +98,9 @@ inline void buildMips(Record& r)
                 if (centre >= H && centre + H < (long)srcLen)
                 {
                     // symmetric taps: fold the two halves, half the multiplies
-                    const float* p = sp + centre;
-                    acc = fir.h[H] * p[0];
-                    for (int t = 1; t <= H; ++t) acc += fir.h[H + t] * (p[t] + p[-t]);
+                    const T* p = sp + centre;
+                    acc = fir.h[H] * (float)p[0];
+                    for (int t = 1; t <= H; ++t) acc += fir.h[H + t] * ((float)p[t] + (float)p[-t]);
                 }
                 else
                 {
@@ -96,14 +108,15 @@ inline void buildMips(Record& r)
                     for (int t = 0; t < N; ++t)
                     {
                         const long idx = centre + t - H;
-                        if (idx >= 0 && idx < (long)srcLen) acc += fir.h[t] * sp[idx];
+                        if (idx >= 0 && idx < (long)srcLen) acc += fir.h[t] * (float)sp[idx];
                     }
                 }
-                d[j] = std::fabs(acc) < 1e-20f ? 0.0f : acc;
+                d[j] = mipPut(acc, (T*)nullptr);
             }
         }
     }
 }
+inline void buildMips(Record& r) { if (r.compact) buildMipsT(r.sv, r.len, r.channels); else buildMipsT(r.lv, r.len, r.channels); }
 
 inline std::string fileOf(const std::string& path)
 {
@@ -123,28 +136,135 @@ inline std::string displayName(const std::string& file, size_t maxLen = 22)
     return s;
 }
 
-// Loads a WAV (mono or stereo, any sample rate the SDK reader takes), cuts it to maxSeconds and builds the mips.
-inline Record* loadRecord(const std::string& path, double maxSeconds = kMaxSeconds)
+// ---- what a pad holds: a file (or "+first snippet" = all snippets of a song joined), and the part of it that plays ----
+struct Spec
 {
-    AudioData a;
-    if (!decodeAudio(path, maxSeconds, a) || a.l.size() < 16) return nullptr;
-    Record* r = new Record();
-    r->path = path;
-    r->name = displayName(fileOf(path));
-    r->sampleRate = a.sampleRate;
-    r->channels = a.r.empty() ? 1 : 2;
-    const size_t n = a.l.size();
-    r->length = n;
-    r->len[0] = n;
-    r->lv[0][0] = std::move(a.l);
-    if (r->channels > 1) r->lv[0][1] = std::move(a.r);
-    for (int c = 0; c < r->channels; ++c)
+    std::string path; long long in = 0, out = 0;       // microseconds; out = 0: to the end
+    std::string str() const { return in == 0 && out == 0 ? path : path + "\x1f" + std::to_string(in) + ":" + std::to_string(out); }
+    bool trimmed() const { return in != 0 || out != 0; }
+};
+inline Spec parseSpec(const std::string& s)
+{
+    Spec p; const size_t k = s.find('\x1f'); p.path = s.substr(0, k);
+    if (k != std::string::npos) { p.in = std::atoll(s.c_str() + k + 1); const size_t c = s.find(':', k); if (c != std::string::npos) p.out = std::atoll(s.c_str() + c + 1); }
+    if (p.in < 0) p.in = 0;
+    if (p.out < 0) p.out = 0;
+    return p;
+}
+
+inline void listWavs(const std::string& dir, std::vector<std::string>& out);
+
+// the files behind a path: itself, or for "+..." every snippet of that song in order
+inline std::vector<std::string> filesOfPath(const std::string& path)
+{
+    if (path.empty() || path[0] != '+') return {path};
+    const std::string first = path.substr(1);
+    std::vector<std::string> all, r; listWavs(skrgrp::dirPart(first), all);
+    for (const skrgrp::Group& g : skrgrp::group(all))
+        if (!g.parts.empty() && std::any_of(g.parts.begin(), g.parts.end(), [&](int i) { return all[(size_t)i] == first; })) { for (int i : g.parts) r.push_back(all[(size_t)i]); return r; }
+    return {first};
+}
+inline std::string titleOf(const std::string& path, size_t maxLen = 22)
+{
+    if (path.empty() || path[0] != '+') return displayName(fileOf(path), maxLen);
+    const std::string f = path.substr(1), st = skrgrp::keyOf(fileOf(f)).stem;
+    return displayName((st.empty() ? fileOf(skrgrp::dirPart(f)) : st) + ".x", maxLen);
+}
+
+inline double freeMemory()                              // bytes; unknown = plenty
+{
+#if !defined(_WIN32) && !defined(__APPLE__)
+    if (FILE* f = std::fopen("/proc/meminfo", "rb"))
     {
-        // 2 ms fade-in / fade-out so a one-shot never clicks at its ends when it is scratched past them
-        const size_t f = std::min(n / 4, (size_t)(0.002 * r->sampleRate));
-        for (size_t i = 0; i < f; ++i) { const float g = (float)i / (float)f; r->lv[0][c][i] *= g; r->lv[0][c][n - 1 - i] *= g; }
+        char l[128]; double kb = -1.0;
+        while (std::fgets(l, sizeof(l), f) != nullptr) if (std::string(l).rfind("MemAvailable:", 0) == 0) { kb = (double)std::atoll(l + 13); break; }
+        std::fclose(f);
+        if (kb > 0.0) return kb * 1024.0;
+    }
+#endif
+    return 8.0e9;
+}
+
+// a whole song in 16 bit, without mips: what the editor cuts from, what long pads are made of
+struct Song { std::string path; double rate = 44100.0; int channels = 1; std::vector<int16_t> s[2]; bool cut = false; size_t frames() const { return s[0].size(); } };
+
+inline bool loadSong(const std::string& path, double maxSeconds, Song& o, const std::atomic<bool>* stop = nullptr)
+{
+    o = Song(); o.path = path;
+    bool first = true; const double mem = freeMemory();
+    auto q = [](float v) { v *= 32767.0f; return (int16_t)(v != v ? 0 : v > 32767.0f ? 32767 : v < -32768.0f ? -32768 : (int)std::lround(v)); };
+    for (const std::string& f : filesOfPath(path))
+    {
+        if (o.cut) break;
+        decodeChunks(f, [&](const float* b, size_t n, unsigned ch, double rate) {
+            if (stop != nullptr && stop->load()) return false;
+            if (first) { o.rate = rate; o.channels = ch > 1 ? 2 : 1; first = false; }
+            if (std::fabs(rate - o.rate) > 1.0) return false;                      // a snippet with another rate is left out
+            for (int c = 0; c < o.channels; ++c)
+            {
+                std::vector<int16_t>& d = o.s[c]; const size_t at = d.size(); d.resize(at + n);
+                const unsigned from = ch > (unsigned)c ? (unsigned)c : 0;
+                for (size_t i = 0; i < n; ++i) d[at + i] = q(b[i * ch + from]);
+            }
+            if ((double)o.frames() > maxSeconds * o.rate) { for (auto& d : o.s) if (!d.empty()) d.resize((size_t)(maxSeconds * o.rate)); o.cut = true; return false; }
+            // everything of the song on the pad = 3 x this; never more than half of what is free
+            if ((double)o.frames() * o.channels * 6.0 > mem * 0.5) { o.cut = true; return false; }
+            return true;
+        });
+    }
+    return o.frames() >= 16;
+}
+
+inline Record* recordFrom(const Song& s, size_t a, size_t b)
+{
+    b = std::min(b, s.frames()); if (a + 16 > b) return nullptr;
+    const size_t n = b - a;
+    Record* r = new Record();
+    r->path = s.path; r->name = titleOf(s.path); r->sampleRate = s.rate; r->channels = s.channels; r->length = n; r->len[0] = n;
+    r->compact = (double)n > kFloatSeconds * s.rate; r->cut = s.cut && b == s.frames();
+    const size_t f = std::min(n / 4, (size_t)(0.002 * s.rate));                     // 2 ms fades: no click at the ends
+    for (int c = 0; c < s.channels; ++c)
+    {
+        auto gain = [&](size_t i) { return i < f ? (float)i / (float)f : n - 1 - i < f ? (float)(n - 1 - i) / (float)f : 1.0f; };
+        if (r->compact) { r->sv[0][c].assign(s.s[c].begin() + (long)a, s.s[c].begin() + (long)b); for (size_t i = 0; i < f; ++i) { r->sv[0][c][i] = (int16_t)(r->sv[0][c][i] * gain(i)); r->sv[0][c][n - 1 - i] = (int16_t)(r->sv[0][c][n - 1 - i] * gain(n - 1 - i)); } }
+        else { r->lv[0][c].resize(n); for (size_t i = 0; i < n; ++i) r->lv[0][c][i] = (float)s.s[c][a + i] / 32767.0f * gain(i); }
     }
     buildMips(*r);
+    return r;
+}
+
+// Loads a sound (any format the readers take, any length) and builds the mips. Short files keep their full resolution.
+inline Record* loadRecord(const std::string& spec, double maxSeconds = kSongSeconds, const std::atomic<bool>* stop = nullptr)
+{
+    const Spec sp = parseSpec(spec);
+    if (!sp.trimmed() && !sp.path.empty() && sp.path[0] != '+')
+    {
+        AudioData a;
+        if (!decodeAudio(sp.path, std::min(maxSeconds, kFloatSeconds + 0.5), a) || a.l.size() < 16) return nullptr;
+        if ((double)a.l.size() <= kFloatSeconds * a.sampleRate || maxSeconds <= kFloatSeconds)
+        {
+            Record* r = new Record();
+            r->path = sp.path; r->name = displayName(fileOf(sp.path)); r->sampleRate = a.sampleRate; r->channels = a.r.empty() ? 1 : 2;
+            const size_t n = a.l.size();
+            r->length = n; r->len[0] = n;
+            r->lv[0][0] = std::move(a.l);
+            if (r->channels > 1) r->lv[0][1] = std::move(a.r);
+            for (int c = 0; c < r->channels; ++c)
+            {
+                // 2 ms fade-in / fade-out so a one-shot never clicks at its ends when it is scratched past them
+                const size_t f = std::min(n / 4, (size_t)(0.002 * r->sampleRate));
+                for (size_t i = 0; i < f; ++i) { const float g = (float)i / (float)f; r->lv[0][c][i] *= g; r->lv[0][c][n - 1 - i] *= g; }
+            }
+            buildMips(*r);
+            return r;
+        }
+    }
+    Song s;
+    const double upTo = sp.out > 0 ? std::min(kSongSeconds, sp.out * 1.0e-6 + 0.01) : std::min(kSongSeconds, sp.in * 1.0e-6 + maxSeconds);
+    if (!loadSong(sp.path, upTo, s, stop)) return nullptr;
+    size_t a = (size_t)(sp.in * 1.0e-6 * s.rate + 0.5), b = sp.out > 0 ? (size_t)(sp.out * 1.0e-6 * s.rate + 0.5) : s.frames();
+    b = std::min(b, a + (size_t)(maxSeconds * s.rate));
+    Record* r = recordFrom(s, a, b);
     return r;
 }
 

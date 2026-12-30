@@ -218,6 +218,13 @@ public:
         kTakeSave, kTakeClear,                    // taps: the last take as a MIDI file / forget it
         kTakeInfo, kTakeFile,
         kVocals,            // tap: browser shows every vocal of all drives
+        // ---- 3.2: one list + pads, whole songs, editor, MPC start / stop, track mute ----
+        kBrX, kBrY,                                              // the finger on the browser (list and pads)
+        kBrRowT, kBrRowI = kBrRowT + 8, kBrRowK = kBrRowI + 8,   // the 8 rows: text, second line, picture
+        kBrRowSel = kBrRowK + 8, kBpSt, kBrHelp = kBpSt + 8, kBrHome, kBpClear, kBrPos,
+        kEdit, kEdX, kEdY, kEdCol, kEdName = kEdCol + 100, kEdT1, kEdT2, kEdT3,
+        kEdZoom, kEdNudge, kEdAll, kEdSnap, kEdPlay,
+        kHostPlay, kTrackMute,
         kNumParams
     };
 
@@ -230,7 +237,7 @@ public:
         i.name = "SKRATCHA";
         i.vendor = "JJ DA PLUG";
         i.uniqueId = MPC_FOURCC('J', 'J', 's', 'K');   // == "uid" in plugin.json
-        i.version = 3110;
+        i.version = 3200;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -300,7 +307,7 @@ public:
         addParam(live(boolParam("bcutled", "B Cut LED", true)));
         addParam(live(floatParam("bstrobe", "B Strobe", 0.0f, 1.0f, 0.0f, "", 3)));
         // text displays: the value is a change counter, formatValue() gives the text
-        auto text = [&](const char* id, const char* name) { addParam(fixed(floatParam(id, name, 0.0f, 1.0f, 0.0f, "", 2))); };
+        auto text = [&](const std::string& id, const std::string& name) { addParam(fixed(floatParam(id.c_str(), name.c_str(), 0.0f, 1.0f, 0.0f, "", 2))); };
         text("aname", "A Record"); text("bname", "B Record");
         for (int d = 0; d < 2; ++d)
             for (int s = 0; s < kSlots; ++s)
@@ -327,7 +334,7 @@ public:
         addParam(live(intParam("hstars", "Stars", 0, 3, 0)));
         text("hmsg", "Tip"); text("htext1", "Lesson Text 1"); text("htext2", "Lesson Text 2"); text("hscore", "Score");
         addParam(live(boolParam("hfadeled", "Fader Target", false)));
-        addParam(choiceParam("firemode", "Fire", {"CUE", "PLAY"}, 1));
+        addParam(choiceParam("firemode", "Fire", {"CUE", "PLAY"}, 0));       // 3.2: a pad does not start the record
         // ---- 2.1: the active deck (same ranges as the deck parameters) ----
         addParam(boolParam("cplay", "Start/Stop", false));
         addParam(choiceParam("cspeed", "Speed", {"33", "45"}, 0));
@@ -413,7 +420,7 @@ public:
         text("feedinfo", "Feed Info");
         text("recinfo", "Rec Info");
         addParam(fixed(floatParam("feedmeter", "Feed Meter", 0.0f, 1.0f, 0.0f, "", 2)));
-        addParam(boolParam("subdirs", "Sub Folders", true));    // browser: also every sound in the folders below
+        addParam(boolParam("subdirs", "Sub Folders", false));    // browser: also every sound in the folders below
         // ---- 2.5 ----
         addParam(fixed(boolParam("midimon", "Midi Monitor", false)));
         addParam(fixed(boolParam("midinext", "Midi Next", false)));
@@ -457,6 +464,29 @@ public:
         addParam(fixed(boolParam("takeclear", "Take Clear", false)));
         text("takeinfo", "Take Info"); text("takefile", "Take File");
         addParam(fixed(boolParam("vocals", "Vocals", false)));
+        addParam(fixed(floatParam("brx", "Browser X", 0.0f, 1.0f, 0.0f, "", 4)));
+        addParam(fixed(floatParam("bry", "Browser Y", 0.0f, 1.0f, 0.0f, "", 4)));
+        for (int r = 1; r <= 8; ++r) text("brt" + std::to_string(r), "List " + std::to_string(r));
+        for (int r = 1; r <= 8; ++r) text("bri" + std::to_string(r), "Row Info " + std::to_string(r));
+        for (int r = 1; r <= 8; ++r) addParam(fixed(intParam(("brk" + std::to_string(r)).c_str(), ("Row Kind " + std::to_string(r)).c_str(), 0, 7, 0)));
+        addParam(fixed(intParam("brsel", "Row Sel", 0, 8, 0)));
+        for (int r = 1; r <= 8; ++r) addParam(fixed(intParam(("bpst" + std::to_string(r)).c_str(), ("Load Pad " + std::to_string(r)).c_str(), 0, 4, 0)));
+        text("brhelp", "Browser Help");
+        addParam(fixed(boolParam("brhome", "Drives", false)));
+        addParam(fixed(boolParam("bpclear", "Pad Clear", false)));
+        addParam(fixed(floatParam("brpos", "Browser Pos", 0.0f, 1.0f, 1.0f, "", 4)));
+        addParam(fixed(choiceParam("edit", "Edit", {"BROWSER", "EDIT"}, 0)));
+        addParam(fixed(floatParam("edx", "Edit X", 0.0f, 1.0f, 0.0f, "", 4)));
+        addParam(fixed(floatParam("edy", "Edit Y", 0.0f, 1.0f, 0.0f, "", 4)));
+        for (int c = 0; c < kEdCols; ++c) addParam(fixed(intParam(("edc" + std::to_string(c)).c_str(), ("Wave " + std::to_string(c + 1)).c_str(), 0, 4 * kEdH - 1, 0)));
+        text("edname", "Edit Name"); text("edt1", "Edit Start"); text("edt2", "Edit End"); text("edt3", "Edit Length");
+        addParam(fixed(choiceParam("edzoom", "Edit Zoom", {"-", "OUT", "IN", "ALL"}, 0)));
+        addParam(fixed(choiceParam("ednudge", "Edit Nudge", {"-", "START <", "START >", "END <", "END >"}, 0)));
+        addParam(fixed(boolParam("edall", "Edit Whole", false)));
+        addParam(fixed(boolParam("edsnap", "Edit Snap", true)));
+        addParam(fixed(boolParam("edplay", "Edit Play", false)));
+        addParam(fixed(boolParam("hostplay", "MPC Start Stop", true)));
+        addParam(fixed(boolParam("trackmute", "Track Mute", true)));
         if (numParams() != kNumParams) mpc::log("SKRATCHA: parameter count mismatch %d %d", numParams(), (int)kNumParams);
 
         deckP_[0] = {kPlay, kSpeed, kPitch, kPitchRange, kStart, kBrake, kFader, kReverse, kLoop, kAngle, kCutLed, kStrobe, kASlot, kAStyle, kAVol, kAName, kANames};
@@ -804,6 +834,7 @@ public:
         }
         tkAt_ = 0;
         takeBlock(ctx);
+        hostBlock(ctx);
         readBlockParams(ctx.numFrames);
         eventClock_ = blockClock_;
         pollParamHands(ctx.numFrames);
@@ -826,7 +857,8 @@ public:
             if ((ev.data[0] & 0xF0) == 0xB0 && (ev.data[1] == 54 || ev.data[1] == 55)) platFrames_.fetch_add(1, std::memory_order_relaxed);
             { skr::MidiRec r; r.clock = (uint64_t)eventClock_; r.n = ev.size; r.b[0] = ev.data[0]; r.b[1] = ev.data[1]; r.b[2] = ev.data[2]; midiRing_.push(r); }
             if (seqActive_ && hostFromSc(ev)) continue;
-            if (takeMidi(ev)) continue;
+            if (hostGate(ev, ctx)) continue;
+            if (takeMidi(ev)) { hostAliveTake(); continue; }
             watchHostSc(ev);
             if (scEvent(ev, false)) continue;
             if (platterEvent(ev)) continue;
@@ -841,6 +873,7 @@ public:
                 const bool cut = cutHeld_, hold = padHold_;
                 tkAt_ = ev.sampleOffset;
                 takeChanges(tkAt_, true);
+                if (ev.isNoteOn()) hostAlive();
                 handleMidi(ev);
                 if (cutHeld_ && !cut) tkCutHost_ = true;
                 if (padHold_ && !hold) tkHoldHost_ = true;
@@ -892,6 +925,14 @@ public:
         liveScore_.store(teacher_.scorePct + 1000 * teacher_.bar);
         if (teacher_.starsNew) { teacher_.starsNew = false; liveStars_.store(teacher_.stars); for (int l = 0; l < kNumLessons; ++l) liveBest_[l].store(teacher_.best[l]); }
         if (previewDoneFlag_) { previewDoneFlag_ = false; previewDone_.store(true); }
+        prevSec_.store(previewPlaying_ && preview_ != nullptr ? (float)(previewPos_ / preview_->sampleRate) : -1.0f, std::memory_order_relaxed);
+        {
+            const Deck& D = deck_[activeDeck_]; const Record* r = recOf(D);
+            float t = -1.0f;
+            if (r != nullptr && r->length > 0 && !D.live && (D.motorOn || D.handActive)) { double x = std::fmod(D.x, (double)r->length); if (x < 0.0) x += (double)r->length; t = (float)(x / r->sampleRate); }
+            deckSec_.store(t, std::memory_order_relaxed);
+            if (D.handActive && takeIsLive(D)) hostAlive();
+        }
         livePadCut_.store(cutHeld_ || cutLatchOn_);
         livePadCutA_.store((cutHeld_ && cutDeck_ == 0) || (cutLatchOn_ && cutLatchDeck_ == 0));
         livePadCutB_.store((cutHeld_ && cutDeck_ == 1) || (cutLatchOn_ && cutLatchDeck_ == 1));
@@ -932,7 +973,7 @@ public:
         if (what == 2) return (double)liveActive_.load(std::memory_order_relaxed);
         return 0.0;
     }
-    // 7 / 8 = scroll the folder / the file list by so many rows (mouse wheel)
+    // 8 = scroll the list by so many rows (mouse wheel), 9 = the mouse button is down (1) / up (0) on a finger field
     // 1 = the mouse holds the record on the screen (1) / lets go (0); moving it turns the "Platter" parameter
     // 3 = the "Platter" value (degrees) / 4 = the "Scratch" value (percent) has just been set by the host or the
     //     screen (a touch on the MPC's touchscreen through MPC 2, the mouse): stamped with its arrival time, it is
@@ -940,13 +981,8 @@ public:
     void desktopCommand(int what, double value) override
     {
         if (what == 1) mouseHoldReq_.store(value > 0.5 ? 1 : 2, std::memory_order_release);
-        else if (what == 7 || what == 8)
-        {
-            std::atomic<int>& top = what == 7 ? folderTop_ : fileTop_;
-            const int n = what == 7 ? numFolders_.load() : numFiles_.load(), base = what == 7 ? (int)kDRows : (int)kFRows;
-            top.store(mpc::clamp(top.load() + (int)std::lround(value), 0, std::max(0, n - 7)));
-            for (int r = 0; r < 7; ++r) bump(base + r);
-        }
+        else if (what == 8) deskScroll_.fetch_add((int)std::lround(value));
+        else if (what == 9) deskFinger_.store(value > 0.5 ? 1 : 0, std::memory_order_release);
         else if (what == 3 || what == 4) desktopTouch(what, value, skrdesk::steadyNs());
     }
     void desktopPhone(int kind, double value, double playNs) override
@@ -1113,7 +1149,6 @@ public:
     {
         if (index == kTouchX || index == kTouchY) touchCalls_.fetch_add(1, std::memory_order_release);
         else if (index == kRescan && plainValue >= 0.5f) rescanRequested_.store(true);
-        else if (index == kBrLoad && plainValue >= 0.5f) loadRequest_.store((int)std::lround(plainValue));
     }
 
     // every value / text the MPC shows goes through here: in ENGLISH it is translated on the way out
@@ -1172,6 +1207,7 @@ public:
         }
         if (index == kCName)
         {
+            if (liveMuted_.load()) { out = "STUMM (TRACK MUTE)"; return true; }
             const int d = liveActive_.load(), s = liveSlot_[d].load();
             out = std::string(d ? "B" : "A") + " " + std::to_string(s + 1) + "  " + slotName_[d][s];
             return true;
@@ -1206,11 +1242,15 @@ public:
             else if (i == 0 && files_.empty() && !listing_.load()) out = "(KEINE SOUNDS HIER)";
             return true;
         }
+        if (index >= kBrRowT && index < kBrRowT + 8) { const int i = rowTop_.load() + index - kBrRowT; out = i < (int)rows_.size() ? rows_[(size_t)i].text : i == 0 ? std::string(filesSearching_ ? "SUCHE ..." : "KEINE SOUNDS HIER") : std::string(); if (out.size() > 31) out.resize(31); return true; }
+        if (index >= kBrRowI && index < kBrRowI + 8) { const int i = rowTop_.load() + index - kBrRowI; out = i < (int)rows_.size() ? rows_[(size_t)i].info : std::string(); if (out.size() > 31) out.resize(31); return true; }
+        if (index == kBrHelp) { out = brHelp_; return true; }
+        if (index >= kEdName && index <= kEdT3) { out = edTxt_[index - kEdName]; if (out.size() > 31) out.resize(31); return true; }
         if (index == kTakeInfo) { out = takeInfo_; return true; }
         if (index == kTakeFile) { out = takeFile_; return true; }
         if (index == kBrPath)
         {
-            out = cwd_.empty() ? std::string("ALLE LAUFWERKE") : cwd_ == "@voc" ? std::string("VOCALS (ALLE LAUFWERKE)") : cwd_;
+            out = cwd_.empty() ? std::string("ALLE LAUFWERKE") : cwd_[0] == '@' ? std::string(cwd_ == "@voc" ? "VOCALS (ALLE LAUFWERKE)" : skrvoc::catName(std::atoi(cwd_.c_str() + 5))) : cwd_;
             if (out.size() > 31) out = "..." + out.substr(out.size() - 28);
             return true;
         }
@@ -1260,9 +1300,9 @@ public:
         }
         if (index == kBrInfo)
         {
-            const int files = (int)files_.size();
-            out = (filesSearching_ ? std::string("SUCHE ... ") : std::string("SOUND ")) + std::to_string(std::min(getInt(kBrFile), files)) + "/" + std::to_string(files);
-            if (filesDeep_ && !filesSearching_) out += " (MIT UNTERORDNERN)";
+            const int n = (int)navGroups_.size();
+            if (n == 0 && !filesSearching_) { out.clear(); return true; }
+            out = filesSearching_ ? "SUCHE ... " + std::to_string(n) : std::to_string(n) + (n == 1 ? " SOUND" : " SOUNDS");
             return true;
         }
         if (index == kHMsg) { out = kMsgText[mpc::clamp(liveMsg_.load(), 0, kNumMsgs - 1)]; return true; }
@@ -1305,14 +1345,20 @@ public:
         for (int d = 0; d < 2; ++d)
             for (int s = 0; s < kSlots; ++s)
             {
-                std::string p = want_[d][s];
-                if (!builtInDir_.empty() && p.compare(0, builtInDir_.size(), builtInDir_) == 0) p = "@" + p.substr(builtInDir_.size());
+                std::string p = parseSpec(want_[d][s]).path;
+                const bool all = !p.empty() && p[0] == '+'; if (all) p.erase(0, 1);              // "@+..." = all snippets of a built-in song
+                if (!builtInDir_.empty() && p.compare(0, builtInDir_.size(), builtInDir_) == 0) p = (all ? "@+" : "@") + p.substr(builtInDir_.size());
+                else if (all) p.insert(0, 1, '+');
                 const size_t n = std::min<size_t>(p.size(), 4000);
                 out.push_back((uint8_t)(n & 255)); out.push_back((uint8_t)(n >> 8));
                 out.insert(out.end(), p.begin(), p.begin() + (long)n);
                 putD(deck_[d].cue[s]);
             }
         for (int l = 0; l < kNumLessons; ++l) out.push_back((uint8_t)liveBest_[l].load());
+        // 3.2: which part of the file each pad plays, and where the track has its markers
+        out.push_back('T'); out.push_back(1);
+        for (int d = 0; d < 2; ++d) for (int s = 0; s < kSlots; ++s) { const Spec p = parseSpec(want_[d][s]); putD((double)p.in); putD((double)p.out); }
+        for (const auto& g : gates_) { const uint32_t v = g.load(); for (int b = 0; b < 4; ++b) out.push_back((uint8_t)(v >> (8 * b))); }
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
@@ -1328,16 +1374,29 @@ public:
                 const size_t n = (size_t)data[p] | ((size_t)data[p + 1] << 8); p += 2;
                 if (p + n + 8 > size) return;
                 std::string path((const char*)data + p, n); p += n;
-                if (!path.empty() && path[0] == '@') path = builtInDir_ + path.substr(1);
+                if (path.size() > 1 && path[0] == '@') path = path[1] == '+' ? "+" + builtInDir_ + path.substr(2) : builtInDir_ + path.substr(1);
                 paths[d][s] = path;
                 double c; std::memcpy(&c, data + p, 8); p += 8;
                 cueStaging_[d][s] = std::isfinite(c) ? c : 0.0;
             }
+        for (int l = 0; l < kNumLessons && p < size; ++l) { const int b = mpc::clamp((int)data[p++], 0, 3); liveBest_[l].store(b); teacher_.best[l] = b; }
+        if (p + 2 + 2 * kSlots * 16 + kGateBits / 8 <= size && data[p] == 'T' && data[p + 1] == 1)
+        {
+            p += 2;
+            for (int d = 0; d < 2; ++d) for (int s = 0; s < kSlots; ++s)
+            {
+                double v[2]; std::memcpy(v, data + p, 16); p += 16;
+                Spec q; q.path = paths[d][s];
+                if (std::isfinite(v[0]) && std::isfinite(v[1]) && v[0] >= 0.0 && v[1] >= 0.0 && v[0] < 1.0e10 && v[1] < 1.0e10) { q.in = (long long)v[0]; q.out = (long long)v[1]; }
+                if (!q.path.empty()) paths[d][s] = q.str();
+            }
+            for (auto& g : gates_) { uint32_t v = 0; for (int b = 0; b < 4; ++b) v |= (uint32_t)data[p++] << (8 * b); g.store(v); }
+        }
+        else fireOff_.store(true);          // a project from before 3.2: its pads started the record by themselves
         {
             std::lock_guard<std::mutex> lk(wantMutex_);
             for (int d = 0; d < 2; ++d) for (int s = 0; s < kSlots; ++s) want_[d][s] = paths[d][s];
         }
-        for (int l = 0; l < kNumLessons && p < size; ++l) { const int b = mpc::clamp((int)data[p++], 0, 3); liveBest_[l].store(b); teacher_.best[l] = b; }
         cueStagingValid_.store(true);
     }
 
@@ -2572,6 +2631,8 @@ private:
                 outL += c; outR += c;
             }
 
+            { const float mg = muteStep(); outL *= mg; outR *= mg; }          // track mute
+
             // browser preview: plays the selected file once at normal speed
             if (previewPlaying_ && preview_ != nullptr)
             {
@@ -2605,6 +2666,10 @@ private:
             if (R) R[i] = orr;
         }
     }
+
+    struct DirEntry { std::string name, path; int kind = 1; };    // kind 0 = up, 1 = folder, 2 = drive / root
+#include "skr_browser.inc"
+#include "skr_host.inc"
 
     // ---- scratches as MIDI ----
 #include "skr_take_engine.inc"
@@ -2807,6 +2872,14 @@ private:
             if (loop) { i %= (long)n; if (i < 0) i += (long)n; return v[(size_t)i]; }
             return (i >= 0 && i < (long)n) ? v[(size_t)i] : 0.0f;
         };
+        if (r.compact)
+        {
+            auto c16 = [&](const std::vector<int16_t>& v) {
+                auto a = [&](long i) -> float { if (loop) { i %= (long)n; if (i < 0) i += (long)n; return (float)v[(size_t)i]; } return (i >= 0 && i < (long)n) ? (float)v[(size_t)i] : 0.0f; };
+                return hermite(a(i0 - 1), a(i0), a(i0 + 1), a(i0 + 2), t) * (1.0f / 32767.0f); };
+            outL = c16(r.sv[level][0]); outR = r.channels > 1 ? c16(r.sv[level][1]) : outL;
+            return;
+        }
         const std::vector<float>& cl = r.lv[level][0];
         outL = hermite(at(cl, i0 - 1), at(cl, i0), at(cl, i0 + 1), at(cl, i0 + 2), t);
         if (r.channels > 1)
@@ -2829,10 +2902,12 @@ private:
                 if (want == loaded_[d][s]) continue;
                 if (pending_[d][s].load() != nullptr || retired_[d][s].load() != nullptr) continue;
                 loaded_[d][s] = want;
-                Record* r = want.empty() ? nullptr : loadRecord(want);
+                Record* r = nullptr;
+                if (want.empty()) { r = new Record(); r->name = "-"; r->length = r->len[0] = 4410; r->lv[0][0].assign(4410, 0.0f); buildMips(*r); }    // an empty pad
+                else r = recordOf(want, kSongSeconds);
                 {
                     std::lock_guard<std::mutex> lk(textMutex_);
-                    slotName_[d][s] = r != nullptr ? r->name : (want.empty() ? std::string("-") : "FEHLT: " + displayName(fileOf(want), 14));
+                    slotName_[d][s] = r != nullptr ? r->name : "FEHLT: " + titleOf(parseSpec(want).path, 14);
                 }
                 if (r != nullptr) pending_[d][s].store(r);
                 bump(deckP_[d].names + s); bump(deckP_[d].name); bump(kANames + s); bump(kCName);
@@ -2844,17 +2919,7 @@ private:
 
     void bump(int index) { bumps_[index >> 6].fetch_or(1ull << (index & 63)); }
 
-    std::string selectedPath()
-    {
-        std::lock_guard<std::mutex> lk(textMutex_);
-        const int i = getInt(kBrFile) - 1;
-        if (i < 0 || i >= (int)files_.size() || filesDir_.empty()) return std::string();
-        if (filesDir_[0] == '@') return files_[(size_t)i];          // vocal list: whole paths
-        return filesDir_ + "/" + files_[(size_t)i];
-    }
-
     // ---- the drive browser: a real folder tree over every drive of the MPC ----
-    struct DirEntry { std::string name, path; int kind = 1; };    // kind 0 = up, 1 = folder, 2 = drive / root
 
     static bool isDir(const std::string& p)
     {
@@ -2952,7 +3017,8 @@ private:
         std::string cwd;
         { std::lock_guard<std::mutex> lk(textMutex_); cwd = cwd_; }
         std::vector<DirEntry> list;
-        if (cwd.empty())
+        if (cwd.size() > 5 && cwd[0] == '@') vocalWanted_.store(true);        // one kind of vocals
+        else if (cwd.empty())
         {
             list = roots();
             std::vector<std::string> rp; for (const DirEntry& e : list) rp.push_back(e.path);
@@ -2986,77 +3052,13 @@ private:
         }
         dirsVersion_.fetch_add(1);
         listing_.store(false);
-        bumpBrowser(); bump(kBrPath);
-        filesReq_.store(true);
-    }
-
-    // the sounds of the chosen folder; with "Sub Folders" also every sound below it (depth 8, 4000 files),
-    // shown while the search runs and stopped as soon as another folder is chosen
-    void listFiles()
-    {
-        std::string path;
-        bool deep;
-        { std::lock_guard<std::mutex> lk(textMutex_); path = filesWant_; }
-        deep = getBool(kSubFolders);
-        filesDeep_ = deep;
-        std::vector<std::string> names;
-        auto publish = [&](bool searching)
-        {
-            {
-                std::lock_guard<std::mutex> lk(textMutex_);
-                files_ = names;
-                filesDir_ = path;
-                numFiles_.store((int)files_.size());
-                filesSearching_ = searching;
-            }
-            filesVersion_.fetch_add(1);
-            for (int r = 0; r < 7; ++r) bump(kFRows + r);
-            bump(kBrInfo);
-        };
-        if (path.empty()) { publish(false); return; }
-        if (path[0] == '@')
-        {
-            vocalWanted_.store(true);
-            const int c = path.size() > 5 ? std::atoi(path.c_str() + 5) : 0;
-            { std::lock_guard<std::mutex> lk(vocMutex_); for (const skrvoc::Item& it : voc_) if ((c == 0 || it.cat == c) && (int)names.size() < kMaxEntries) names.push_back(it.path); }
-            filesDeep_ = deep;
-            publish(vocBusy_.load());
-            return;
-        }
-        std::vector<std::string> here;
-        listWavs(path, here);
-        for (const std::string& w : here) { names.push_back(fileOf(w)); if ((int)names.size() >= kMaxEntries) break; }
-        if (!deep || path == "/") { publish(false); return; }
-        publish(true);
-        // breadth first, so the nearest folders come first
-        std::vector<std::pair<std::string, int>> queue;   // relative path, depth
-        for (const std::string& d : subDirs(path)) queue.push_back({d, 1});
-        auto lastPub = std::chrono::steady_clock::now();
-        size_t shown = names.size();
-        for (size_t qi = 0; qi < queue.size() && (int)names.size() < kMaxEntries; ++qi)
-        {
-            if (filesReq_.load() || listReq_.load() || stopThread_.load()) return;   // the user chose something else
-            const std::string rel = queue[qi].first;
-            const int depth = queue[qi].second;
-            std::vector<std::string> found;
-            listWavs(path + "/" + rel, found);
-            for (const std::string& w : found) { names.push_back(rel + "/" + fileOf(w)); if ((int)names.size() >= kMaxEntries) break; }
-            if (depth < 8 && queue.size() < 20000)
-                for (const std::string& d : subDirs(path + "/" + rel)) queue.push_back({rel + "/" + d, depth + 1});
-            const auto now = std::chrono::steady_clock::now();
-            if (names.size() != shown && now - lastPub > std::chrono::milliseconds(250)) { shown = names.size(); publish(true); lastPub = now; }
-        }
-        publish(false);
-    }
-
-    void bumpBrowser()
-    {
-        for (int r = 0; r < 7; ++r) { bump(kDRows + r); bump(kFRows + r); }
-        bump(kBrInfo); bump(kBrFolderName); bump(kBrPath);
+        bump(kBrPath);
+        std::vector<DirEntry> d2; { std::lock_guard<std::mutex> lk(textMutex_); d2 = dirs_; }
+        navScan(cwd, d2);
     }
 
     // ---- the vocal index: every drive once, slowly, in the background; kept in a file so it is there at once next time ----
-    std::string vocFile() { const std::string pf = mpc::pluginFolder(); return pf.empty() ? std::string() : pf + "/vocals.txt"; }
+    std::string vocFile() { const std::string pf = mpc::pluginFolder(); return pf.empty() ? std::string() : pf + "/vocals2.txt"; }
 
     void vocalLoop()
     {
@@ -3097,7 +3099,7 @@ private:
     {
         bool had; { std::lock_guard<std::mutex> lk(vocMutex_); had = !voc_.empty(); }
         std::vector<skrvoc::Item> found;
-        std::set<std::string> seen;
+        std::set<std::string> seen, copies;
         auto last = std::chrono::steady_clock::now(); size_t shown = 0;
         auto label = [](const std::string& p) { std::string n = fileOf(p); for (char& c : n) c = (char)std::tolower((unsigned char)c); return n; };
         std::vector<DirEntry> rs = roots();
@@ -3111,6 +3113,7 @@ private:
                 if (stopThread_.load()) return;
                 const std::string rel = q[i].first; const int depth = q[i].second;
                 const std::string dir = rel.empty() ? root.path : root.path + "/" + rel;
+                if (rel.empty() ? false : fileOf(rel) == "SKRATCHA MIDI") continue;
                 if (!seen.insert(dirKey(dir)).second) continue;                     // the same drive under two names
                 std::vector<std::string> w;
                 listWavs(dir, w);
@@ -3119,7 +3122,7 @@ private:
                     const std::string fn = fileOf(f);
                     auto has = [&](const char* w2) { return fn.find(w2) != std::string::npos; };
                     const int c = own ? (has("BREAK") || has("STAB") || has("HORN") || has("BASS") || has("TONE") ? 0 : (int)skrvoc::kScratch) : skrvoc::classify(rel, fileOf(f));
-                    if (c > 0) { skrvoc::Item it; it.path = f; it.cat = c; found.push_back(it); }
+                    if (c > 0 && copies.insert(label(f) + ":" + std::to_string(fileBytes(f))).second) { skrvoc::Item it; it.path = f; it.cat = c; found.push_back(it); }   // the copies in every project folder count once
                 }
                 if (depth < 12 && q.size() < 200000)
                     for (const std::string& d : subDirs(dir)) if (!skrvoc::skipDir(d)) q.push_back({rel.empty() ? d : rel + "/" + d, depth + 1});
@@ -3140,6 +3143,11 @@ private:
         voc_.swap(found);
     }
 
+    static long long fileBytes(const std::string& p)
+    {
+        FILE* f = SKR_FOPEN(p.c_str(), "rb"); if (f == nullptr) return -1;
+        std::fseek(f, 0, SEEK_END); const long long n = (long long)std::ftell(f); std::fclose(f); return n;
+    }
     static std::string dirKey(const std::string& p)
     {
 #if defined(SKR_DESKTOP)
@@ -3180,7 +3188,7 @@ private:
                 const uint64_t now = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                 if (now < o->ns + wait) break;
                 if (open && port.send(o->b)) ++sent;
-                { std::lock_guard<std::mutex> lk(takeMutex_); take_.add(*o); }
+                { std::lock_guard<std::mutex> lk(takeMutex_); if (!o->gate) take_.add(*o); }
                 takeRing.pop();
             }
             if (takeClearReq_.exchange(false)) { { std::lock_guard<std::mutex> lk(takeMutex_); take_.clear(); } setText(takeFile_, "", kTakeFile); }
@@ -3205,7 +3213,7 @@ private:
     }
 
 public:
-    std::vector<uint8_t> takeMidiFile() { std::lock_guard<std::mutex> lk(takeMutex_); return take_.midiFile(); }
+    std::vector<uint8_t> takeMidiFile() { std::lock_guard<std::mutex> lk(takeMutex_); return take_.midiFile(getBool(kTrackMute)); }
     std::atomic<bool> takePort{false};
     std::atomic<int> takeSent{0};
     std::string takePortName_;
@@ -3220,7 +3228,7 @@ public:
     void desktopTake(std::vector<uint8_t>& mid, int& scratches, double& seconds, bool& port, std::string& portName, int& sent, int& back) override
     {
         std::lock_guard<std::mutex> lk(takeMutex_);
-        mid = take_.midiFile(); scratches = take_.hands(); seconds = take_.seconds(); port = takePort.load();
+        mid = take_.midiFile(getBool(kTrackMute)); scratches = take_.hands(); seconds = take_.seconds(); port = takePort.load();
         portName = takePortName_; sent = takeSent.load(); back = takeBack.load();
     }
 #endif
@@ -3279,10 +3287,9 @@ private:
         while (!stopThread_.load())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            if (vocNews_.exchange(false)) { std::string c; { std::lock_guard<std::mutex> lk(textMutex_); c = cwd_; if (c != "@voc" && filesWant_[0] == '@') filesReq_.store(true); } if (c == "@voc") listReq_.store(true); }
+            if (vocNews_.exchange(false)) { std::string c; { std::lock_guard<std::mutex> lk(textMutex_); c = cwd_; } if (!c.empty() && c[0] == '@') listReq_.store(true); }
             if (rescanRequested_.exchange(false)) { if (vocOpened_.load()) vocalWanted_.store(true); vocAgain_.store(true); listReq_.store(true); rescanDone_.store(true); }
             if (listReq_.exchange(false)) listCurrent();
-            if (filesReq_.exchange(false)) listFiles();
         }
     }
 
@@ -3290,7 +3297,7 @@ private:
     void loaderLoop()
     {
         lowPriority();
-        std::string previewPath;
+        int previewGen = -1;
         bool previewWasOn = false;
         while (!stopThread_.load())
         {
@@ -3303,16 +3310,16 @@ private:
             { std::lock_guard<std::mutex> lk(recJobMutex_); job = recJob_; recJob_ = nullptr; }
             if (job != nullptr) { finishRecording(*job); delete job; }
             const bool pv = getBool(kBrPreview);
-            if (pv)
+            editLoad();
+            const int gen = prevGen_.load();
+            if (pv && (!previewWasOn || gen != previewGen) && previewPending_.load() == nullptr && previewRetired_.load() == nullptr)
             {
-                const std::string p = selectedPath();
-                if ((!previewWasOn || p != previewPath) && previewPending_.load() == nullptr && previewRetired_.load() == nullptr)
-                {
-                    previewPath = p;
-                    if (Record* r = p.empty() ? nullptr : loadRecord(p, 20.0)) previewPending_.store(r);
-                }
+                std::string p; { std::lock_guard<std::mutex> lk(textMutex_); p = prevSpec_.empty() ? selPath_ : prevSpec_; }
+                previewGen = gen;
+                Record* r = p.empty() ? nullptr : recordOf(p, 30.0);
+                if (prevGen_.load() != gen) { delete r; previewWasOn = false; continue; }          // something else was tapped meanwhile
+                if (r != nullptr) previewPending_.store(r); else previewDone_.store(true);
             }
-            else previewPath.clear();
             previewWasOn = pv;
         }
     }
@@ -3938,38 +3945,22 @@ private:
     }
 
     // ---- thread 3: the reporter. Cheap work only, every 15 ms: browser keys, texts, live values to the MPC ----
-    void keepVisible(int sel, int count, std::atomic<int>& top)
-    {
-        int t = top.load();
-        if (sel < t) t = sel;
-        if (sel > t + 6) t = sel - 6;
-        t = std::max(0, std::min(t, std::max(0, count - 7)));
-        top.store(t);
-    }
-
     void reporterLoop()
     {
         int tick = 0;
         float lastAngle[3] = {-1.0f, -1.0f, -1.0f}, lastStrobe[3] = {-1.0f, -1.0f, -1.0f};
         int lastStrip = -1, lastCut[2] = {-1, -1}, lastActive = -1, lastSlot[2] = {-1, -1}, lastCCut = -1;
         int lastGhost = -1, lastBeat = -1, lastStars = -1, lastMsg = -1, lastScore = -1, lastFade = -1, lastLesson = -1;
-        int lastFolder = -1, lastFile = -1, lastDTop = -1, lastFTop = -1, lastLane = -1, lastPhase = -1, lastHit = -1;
+        int lastLane = -1, lastPhase = -1, lastHit = -1;
         int lastPadCut = -1, lastPadHold = -1, lastPadCue = -1;
         int lastHint = -1, lastSync = -1, lastTour = -1, lastDesign = -1, lastLayout = -1, lastRun = -1;
-        int lastNF = -1, lastFilesVer = -1, lastPadCutA = -1, lastPadCutB = -1;
-        float lastDPos = -1.0f, lastFPos = -1.0f;
-        float lastDTap[7], lastFTap[7];
-        for (int r = 0; r < 7; ++r) { lastDTap[r] = getNormalised(kDTap + r); lastFTap[r] = getNormalised(kFTap + r); }
-        float lastDScroll = getNormalised(kFolderScroll), lastFScroll = getNormalised(kFileScroll), accD = 0.0f, accF = 0.0f;
-        int idleD = 0, idleF = 0;
-        int lastDirsVer = -1, lastSub = -1;
+        int lastPadCutA = -1, lastPadCutB = -1;
         float lastRecTap = getNormalised(kRecTap);
-        float flingD = 0.0f, flingF = 0.0f, lastVoc = getNormalised(kVocals), lastTkSave = getNormalised(kTakeSave), lastTkClear = getNormalised(kTakeClear);
-        bool rowsOnly = false;
+        float lastTkSave = getNormalised(kTakeSave), lastTkClear = getNormalised(kTakeClear);
+        bool mutedShown = false;
         int lastGrabSeen = 0, lastLiveLed = -1, lastRecLed = -1, lastMeter = -1, feedStale = 0;
         int dip[3] = {0, 0, 0}, shown[3] = {-1, -1, -1}, lastLab[3][kNumStyles], dipPhase[3] = {0, 0, 0};
         for (auto& row : lastLab) for (int& v : row) v = -2;
-        float lastOpenTap = getNormalised(kFolderOpenTap), lastBackTap = getNormalised(kFolderBackTap), lastLoadTap = getNormalised(kFileLoadTap);
         const auto t0 = std::chrono::steady_clock::now();
         auto notify = [this](int idx) { if (effect_ != nullptr && host_ != nullptr) notifyHostParameterChanged(idx); };
         while (!stopThread_.load())
@@ -3980,202 +3971,11 @@ private:
             // language switched: every value and text is shown again (translated by formatValue)
             { static thread_local int lastLang = -1; const int lg = getInt(kLang); if (lg != lastLang) { if (lastLang >= 0) for (int i = 0; i < kNumParams; ++i) if (i != kLang) notify(i); lastLang = lg; } }
 
-            // ---- browser: tap a row, double tap / OPEN to go in, step keys, sliders, Q-Links ----
-            const int nF = numFolders_.load();
-            const int dp = getInt(kFolderPick), fp = getInt(kFilePick), ds = getInt(kFolderStep), fs = getInt(kFileStep);
-            if (dp > 0) { set(kBrFolder, (float)std::min(std::max(1, nF), folderTop_.load() + dp)); notify(kBrFolder); set(kFolderPick, 0.0f); notify(kFolderPick); }
-            if (ds > 0)
-            {
-                const int step = ds == 1 ? -1 : ds == 2 ? 1 : ds == 3 ? -7 : 7;
-                set(kBrFolder, (float)mpc::clamp(getInt(kBrFolder) + step, 1, std::max(1, nF))); notify(kBrFolder);
-                set(kFolderStep, 0.0f); notify(kFolderStep);
-            }
-            // 2.4: a folder row (double tap or its arrow) OPENS that folder; a file row (double tap or its arrow)
-            // LOADS that file into the current slot of the active deck. Swiping on the list scrolls it.
-            bool openNow = false;
-            for (int r = 0; r < 7; ++r)
-            {
-                if (getNormalised(kDTap + r) != lastDTap[r])
-                {
-                    lastDTap[r] = getNormalised(kDTap + r);
-                    const int idx = folderTop_.load() + r;
-                    if (idx < nF) { set(kBrFolder, (float)(idx + 1)); notify(kBrFolder); openNow = true; }
-                }
-                if (getNormalised(kFTap + r) != lastFTap[r])
-                {
-                    lastFTap[r] = getNormalised(kFTap + r);
-                    const int idx = fileTop_.load() + r;
-                    if (idx < numFiles_.load())
-                    {
-                        set(kBrFile, (float)(idx + 1)); notify(kBrFile);
-                        const int d = mpc::clamp(getInt(kDeck), 0, 1);
-                        loadRequest_.store(1 + mpc::clamp(getInt(deckP_[d].slot), 0, kSlots - 1));
-                    }
-                }
-            }
-            static const float kSwipeRows[3] = {8.0f, 16.0f, 32.0f};
-            const float swipeRows = kSwipeRows[mpc::clamp(getInt(kSwipeSpeed), 0, 2)];
-            auto swipe = [&](int param, float& lastV, float& acc, int& idle, std::atomic<int>& top, int count, int* bumpBase)
-            {
-                const float v = getNormalised(param);
-                float& vel = param == kFileScroll ? flingF : flingD;
-                const bool moved = std::fabs(v - lastV) > 1e-5f, finger = touch_.ok() && touch_.count() > 0;
-                if (!moved && finger && idle >= 8) vel = 0.0f;                    // the finger rests on the list: it stops
-                const bool fling = !moved && !finger && idle >= 4 && std::fabs(vel) > 0.04f;
-                if (fling) { acc += vel; vel *= 0.95f; const int t = top.load(); if ((vel < 0.0f && t <= 0) || (vel > 0.0f && t >= count - 7)) vel = 0.0f; }
-                if (moved || fling)
-                {
-                    if (moved)
-                    {
-                        const float dr = (v - lastV) * swipeRows, per = dr / (float)std::max(1, std::min(idle + 1, 6));
-                        vel = idle >= 8 ? 0.0f : vel * 0.5f + per * 0.5f;          // rows per tick, for the run-on after the finger
-                        acc += dr;                       // the whole knob travel = 8 / 16 / 32 rows
-                        lastV = v; idle = 0;
-                    }
-                    else ++idle;
-                    const int steps = (int)acc;
-                    if (steps != 0)
-                    {
-                        acc -= (float)steps;
-                        const int t = mpc::clamp(top.load() + steps, 0, std::max(0, count - 7));
-                        top.store(t);
-                        for (int r = 0; r < 7; ++r) bump(bumpBase[0] + r);
-                    }
-                }
-                else ++idle;
-                if (!moved && idle >= 20 && !finger && std::fabs(v - 0.5f) > 1e-3f) { setNormalised(param, 0.5f); lastV = 0.5f; acc = 0.0f; notify(param); }
-            };
-            {
-                int bd[1] = {kDRows}, bf[1] = {kFRows};
-                swipe(kFolderScroll, lastDScroll, accD, idleD, folderTop_, nF, bd);
-                swipe(kFileScroll, lastFScroll, accF, idleF, fileTop_, numFiles_.load(), bf);
-            }
-            // folder slider (swipe through the list)
-            if (std::fabs(getNormalised(kFolderPos) - lastDPos) > 1e-4f && nF > 0)
-            {
-                lastDPos = getNormalised(kFolderPos);
-                set(kBrFolder, (float)(1 + (int)std::lround((1.0f - lastDPos) * (nF - 1)))); notify(kBrFolder);   // slider top = first entry
-            }
-            // open (double tap / OPEN) or back
-            const bool openTap = getNormalised(kFolderOpenTap) != lastOpenTap || openNow, backTap = getNormalised(kFolderBackTap) != lastBackTap;
-            if (openTap || backTap)
-            {
-                lastOpenTap = getNormalised(kFolderOpenTap); lastBackTap = getNormalised(kFolderBackTap);
-                std::lock_guard<std::mutex> lk(textMutex_);
-                const int f = getInt(kBrFolder) - 1;
-                std::string next = cwd_;
-                const bool up = backTap || (f >= 0 && f < (int)dirs_.size() && dirs_[(size_t)f].kind == 0);
-                if (up)
-                {
-                    if (!cwd_.empty())
-                    {
-                        if (cwd_[0] == '@' || isRootPath(cwd_) || cwd_ == "/") next.clear();
-                        else { const size_t sl = cwd_.find_last_of('/'); next = sl == 0 ? std::string("/") : cwd_.substr(0, sl); }
-                    }
-                }
-                else if (f >= 0 && f < (int)dirs_.size()) next = dirs_[(size_t)f].path;
-                if (next != cwd_)
-                {
-                    cwd_ = next;
-                    listReq_.store(true);
-                    set(kBrFolder, 1.0f); notify(kBrFolder);
-                    folderTop_.store(0); lastFolder = -1;
-                }
-            }
-            // VOCALS: the browser shows every vocal of all drives
-            if (getNormalised(kVocals) != lastVoc)
-            {
-                lastVoc = getNormalised(kVocals);
-                std::lock_guard<std::mutex> lk(textMutex_);
-                if (cwd_ != "@voc") { cwd_ = "@voc"; listReq_.store(true); }
-                set(kBrFolder, 2.0f); notify(kBrFolder);
-                folderTop_.store(0); lastFolder = -1; fileTop_.store(0); set(kBrFile, 1.0f); notify(kBrFile);
-            }
+            browserTick(tick, notify);
+            if (fireOff_.exchange(false)) { set(kFireMode, 0.0f); notify(kFireMode); set(kSubFolders, 0.0f); notify(kSubFolders); }
+            if (liveMuted_.load() != mutedShown) { mutedShown = liveMuted_.load(); bump(kCName); }
             if (getNormalised(kTakeSave) != lastTkSave) { lastTkSave = getNormalised(kTakeSave); takeSaveReq_.store(true); }
             if (getNormalised(kTakeClear) != lastTkClear) { lastTkClear = getNormalised(kTakeClear); takeClearReq_.store(true); }
-            int folder = getInt(kBrFolder);
-            if (folder != lastFolder)
-            {
-                const bool sameEntry = lastFolder == folder;
-                if (lastFolder >= 0 && !sameEntry) { set(kBrFile, 1.0f); notify(kBrFile); fileTop_.store(0); }
-                lastFolder = folder; lastFile = -1;
-                keepVisible(folder - 1, nF, folderTop_);
-                {
-                    std::lock_guard<std::mutex> lk(textMutex_);
-                    const int f = folder - 1;
-                    const std::string want = (f >= 0 && f < (int)dirs_.size()) ? dirs_[(size_t)f].path : std::string();
-                    if (want != filesWant_ || getBool(kSubFolders) != filesDeep_) { filesWant_ = want; filesReq_.store(true); }
-                }
-                if (nF > 1) { lastDPos = 1.0f - (float)(folder - 1) / (float)(nF - 1); setNormalised(kFolderPos, lastDPos); notify(kFolderPos); }
-                for (int r = 0; r < 7; ++r) bump(kDRows + r);
-                bump(kBrFolderName); bump(kBrInfo);
-            }
-            if (nF != lastNF) { lastNF = nF; lastFolder = -1; }
-            const int dv = dirsVersion_.load(), sub = getBool(kSubFolders) ? 1 : 0;
-            if (dv != lastDirsVer || sub != lastSub) { lastDirsVer = dv; lastSub = sub; lastFolder = -1; }
-            const int nFiles = numFiles_.load();
-            if (filesVersion_.load() != lastFilesVer) { lastFilesVer = filesVersion_.load(); rowsOnly = lastFile == getInt(kBrFile) && lastFile > 0; lastFile = -1; }
-            if (fp > 0)
-            {
-                const int sel = std::min(std::max(1, nFiles), fileTop_.load() + fp);
-                set(kBrFile, (float)sel); notify(kBrFile);
-                set(kFilePick, 0.0f); notify(kFilePick);
-                if (getBool(kAutoPreview) && !getBool(kBrPreview)) { set(kBrPreview, 1.0f); notify(kBrPreview); }
-            }
-            if (fs > 0)
-            {
-                const int step = fs == 1 ? -1 : fs == 2 ? 1 : fs == 3 ? -7 : 7;
-                set(kBrFile, (float)mpc::clamp(getInt(kBrFile) + step, 1, std::max(1, nFiles))); notify(kBrFile);
-                set(kFileStep, 0.0f); notify(kFileStep);
-            }
-            if (std::fabs(getNormalised(kFilePos) - lastFPos) > 1e-4f && nFiles > 0)
-            {
-                lastFPos = getNormalised(kFilePos);
-                set(kBrFile, (float)(1 + (int)std::lround((1.0f - lastFPos) * (nFiles - 1)))); notify(kBrFile);
-            }
-            if (getInt(kBrFile) != lastFile)
-            {
-                lastFile = getInt(kBrFile);
-                if (!rowsOnly) keepVisible(lastFile - 1, nFiles, fileTop_);      // a growing list stays where you scrolled it
-                else fileTop_.store(mpc::clamp(fileTop_.load(), 0, std::max(0, nFiles - 7)));
-                rowsOnly = false;
-                if (nFiles > 1) { lastFPos = 1.0f - (float)(lastFile - 1) / (float)(nFiles - 1); setNormalised(kFilePos, lastFPos); notify(kFilePos); }
-                for (int r = 0; r < 7; ++r) bump(kFRows + r);
-                bump(kBrInfo);
-            }
-            // double tap on a file / LADEN: into the current slot of the active deck, onto the platter
-            if (getNormalised(kFileLoadTap) != lastLoadTap)
-            {
-                lastLoadTap = getNormalised(kFileLoadTap);
-                const int d = mpc::clamp(getInt(kDeck), 0, 1);
-                loadRequest_.store(1 + mpc::clamp(getInt(deckP_[d].slot), 0, kSlots - 1));
-            }
-            if (folderTop_.load() != lastDTop) { lastDTop = folderTop_.load(); for (int r = 0; r < 7; ++r) bump(kDRows + r); }
-            if (fileTop_.load() != lastFTop) { lastFTop = fileTop_.load(); for (int r = 0; r < 7; ++r) bump(kFRows + r); }
-            {
-                // highlight bars: which visible row holds the selection (0 = none visible)
-                const int dsr = getInt(kBrFolder) - 1 - folderTop_.load(), fsr = getInt(kBrFile) - 1 - fileTop_.load();
-                const int dv = (dsr >= 0 && dsr < 7 && nF > 0) ? dsr + 1 : 0, fv = (fsr >= 0 && fsr < 7 && nFiles > 0) ? fsr + 1 : 0;
-                if (dv != getInt(kDSelRow)) { set(kDSelRow, (float)dv); notify(kDSelRow); }
-                if (fv != getInt(kFSelRow)) { set(kFSelRow, (float)fv); notify(kFSelRow); }
-            }
-
-            // LOAD TO SLOT n: the selected file goes into slot n of the active deck and onto its platter
-            const int lr = loadRequest_.exchange(0);
-            if (lr > 0)
-            {
-                const std::string p = selectedPath();
-                const int d = mpc::clamp(getInt(kDeck), 0, 1), sl = mpc::clamp(lr - 1, 0, kSlots - 1);
-                if (!p.empty())
-                {
-                    { std::lock_guard<std::mutex> lk(wantMutex_); want_[d][sl] = p; }
-                    std::lock_guard<std::mutex> lk(textMutex_);
-                    slotName_[d][sl] = "LADE ...";
-                }
-                bump(kANames + sl); bump(kCName);
-                set(deckP_[d].slot, (float)sl); notify(deckP_[d].slot);
-                set(kBrLoad, 0.0f); notify(kBrLoad);
-            }
             if (previewDone_.exchange(false) && getBool(kBrPreview)) { set(kBrPreview, 0.0f); notify(kBrPreview); }
 
             // ---- 2.4 LIVE: link to SKRATCHA FEED, REC / GRAB, status ----
@@ -4404,7 +4204,6 @@ private:
     bool filesSearching_ = false;
     std::atomic<bool> listing_{false}, listReq_{false}, filesReq_{false};
     std::atomic<int> numFiles_{0}, filesVersion_{0};
-    std::atomic<int> loadRequest_{0};
     std::atomic<bool> rescanRequested_{false}, needDisplayUpdate_{false}, stopThread_{false};
     std::thread worker_, loader_, scanner_, motor_;
     // ---- 2.9: SC6000M through SKRATCHA's own sequencer client ----
@@ -4854,7 +4653,7 @@ private:
     }
     static constexpr int kWords = (kNumParams + 63) / 64;
     std::atomic<int> folderTop_{0}, fileTop_{0}, numFolders_{0};
-    std::atomic<bool> rescanDone_{false};
+    std::atomic<bool> rescanDone_{false}, fireOff_{false};
     std::atomic<bool> livePadCut_{false}, livePadHold_{false}, livePadCue_{false}, livePadCutA_{false}, livePadCutB_{false};
     std::atomic<int> liveLane_{0}, livePhase_{0}, liveHit_{0}, liveHint_{0}, liveTour_{0}, liveSync_{0};
     bool threadStarted_ = false;
