@@ -19471,22 +19471,10 @@
      }
     },
     {
-     "key": "skSeg_helppage_0_307x50",
+     "key": "skQr",
      "value": {
       "version": 4,
-      "actions": [
-       {
-        "version": 2,
-        "onAction": "Mouse Down",
-        "handler": "Q-Link",
-        "handleName": "Data",
-        "additionalData": "",
-        "handle remapping": {
-         "version": 1,
-         "map": []
-        }
-       }
-      ],
+      "actions": [],
       "backgroundData": {
        "version": 1,
        "focussed": {
@@ -19500,7 +19488,7 @@
         "image": ""
        }
       },
-      "ignoreMousePresses": false,
+      "ignoreMousePresses": true,
       "disableCoarseDataWheel": false,
       "repeats": 1,
       "hideQLinkBounds": true,
@@ -19509,16 +19497,16 @@
         "version": 2,
         "componentData": {
          "version": 1,
-         "name": "Button",
-         "type": "Button",
+         "name": "Meter",
+         "type": "Knob",
          "data": {
-          "version": 2,
-          "onImage": "sk_key_helppage_0_307x50_on.png",
-          "offImage": "sk_key_helppage_0_307x50_off.png",
-          "buttonId": 0,
-          "numButtonsInGroup": 4,
-          "handleName": "Data",
-          "gestureBehaviour": "Instant"
+          "version": 5,
+          "knobType": "FilmStrip",
+          "filmStrip": "sk_qr_f256.png",
+          "numFrames": 256,
+          "invert": false,
+          "dragOrientation": "Vertical",
+          "handleName": "Data"
          }
         },
         "handle remapping": {
@@ -19531,7 +19519,7 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 40 20",
          "additionalInvalidatingHandles": []
         }
        }
@@ -19539,14 +19527,142 @@
      }
     },
     {
-     "key": "skSeg_helppage_1_307x50",
+     "key": "skHPhA",
+     "value": {
+      "version": 4,
+      "actions": [],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": true,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Value",
+         "type": "Label",
+         "data": {
+          "version": 1,
+          "textStyle": {
+           "version": 1,
+           "font": {
+            "version": 1,
+            "name": "Titillium Web",
+            "style": "Bold",
+            "height": 38.0
+           },
+           "colour": "ffffffff",
+           "justification": "horizontallyCentred verticallyCentred",
+           "case": "Original"
+          },
+          "type": "Value",
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 560 52",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skHPhC",
+     "value": {
+      "version": 4,
+      "actions": [],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": true,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Value",
+         "type": "Label",
+         "data": {
+          "version": 1,
+          "textStyle": {
+           "version": 1,
+           "font": {
+            "version": 1,
+            "name": "Titillium Web",
+            "style": "Bold",
+            "height": 38.0
+           },
+           "colour": "ffffffff",
+           "justification": "horizontallyCentred verticallyCentred",
+           "case": "Original"
+          },
+          "type": "Value",
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 560 52",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skTg_phone_560x64",
      "value": {
       "version": 4,
       "actions": [
        {
         "version": 2,
-        "onAction": "Mouse Down",
-        "handler": "Q-Link",
+        "onAction": "Enter Pressed",
+        "handler": "Toggle Switch",
         "handleName": "Data",
         "additionalData": "",
         "handle remapping": {
@@ -19577,14 +19693,42 @@
         "version": 2,
         "componentData": {
          "version": 1,
+         "name": "Focus",
+         "type": "Focus",
+         "data": {
+          "version": 1,
+          "backgroundColour": "00000000",
+          "outlineColour": "00000000",
+          "backgroundInset": 2.0,
+          "outlineThickness": 0.0
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "WhenFocussed",
+         "boundsType": "Absolute",
+         "bounds": "0 0 560 64",
+         "additionalInvalidatingHandles": []
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
          "name": "Button",
          "type": "Button",
          "data": {
           "version": 2,
-          "onImage": "sk_key_helppage_1_307x50_on.png",
-          "offImage": "sk_key_helppage_1_307x50_off.png",
+          "onImage": "sk_key_phone_560x64_on.png",
+          "offImage": "sk_key_phone_560x64_off.png",
           "buttonId": 1,
-          "numButtonsInGroup": 4,
+          "numButtonsInGroup": 1,
           "handleName": "Data",
           "gestureBehaviour": "Instant"
          }
@@ -19599,7 +19743,7 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 560 64",
          "additionalInvalidatingHandles": []
         }
        }
@@ -19607,7 +19751,71 @@
      }
     },
     {
-     "key": "skSeg_helppage_2_307x50",
+     "key": "skHPhI",
+     "value": {
+      "version": 4,
+      "actions": [],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": true,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Value",
+         "type": "Label",
+         "data": {
+          "version": 1,
+          "textStyle": {
+           "version": 1,
+           "font": {
+            "version": 1,
+            "name": "Titillium Web",
+            "style": "Bold",
+            "height": 26.0
+           },
+           "colour": "ffffb52e",
+           "justification": "horizontallyCentred verticallyCentred",
+           "case": "Original"
+          },
+          "type": "Value",
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 560 52",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skSeg_helppage_0_244x50",
      "value": {
       "version": 4,
       "actions": [
@@ -19649,10 +19857,146 @@
          "type": "Button",
          "data": {
           "version": 2,
-          "onImage": "sk_key_helppage_2_307x50_on.png",
-          "offImage": "sk_key_helppage_2_307x50_off.png",
+          "onImage": "sk_key_helppage_0_244x50_on.png",
+          "offImage": "sk_key_helppage_0_244x50_off.png",
+          "buttonId": 0,
+          "numButtonsInGroup": 5,
+          "handleName": "Data",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 244 50",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skSeg_helppage_1_244x50",
+     "value": {
+      "version": 4,
+      "actions": [
+       {
+        "version": 2,
+        "onAction": "Mouse Down",
+        "handler": "Q-Link",
+        "handleName": "Data",
+        "additionalData": "",
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        }
+       }
+      ],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": false,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Button",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "sk_key_helppage_1_244x50_on.png",
+          "offImage": "sk_key_helppage_1_244x50_off.png",
+          "buttonId": 1,
+          "numButtonsInGroup": 5,
+          "handleName": "Data",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 244 50",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skSeg_helppage_2_244x50",
+     "value": {
+      "version": 4,
+      "actions": [
+       {
+        "version": 2,
+        "onAction": "Mouse Down",
+        "handler": "Q-Link",
+        "handleName": "Data",
+        "additionalData": "",
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        }
+       }
+      ],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": false,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Button",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "sk_key_helppage_2_244x50_on.png",
+          "offImage": "sk_key_helppage_2_244x50_off.png",
           "buttonId": 2,
-          "numButtonsInGroup": 4,
+          "numButtonsInGroup": 5,
           "handleName": "Data",
           "gestureBehaviour": "Instant"
          }
@@ -19667,7 +20011,7 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 244 50",
          "additionalInvalidatingHandles": []
         }
        }
@@ -19675,7 +20019,7 @@
      }
     },
     {
-     "key": "skSeg_helppage_3_307x50",
+     "key": "skSeg_helppage_3_244x50",
      "value": {
       "version": 4,
       "actions": [
@@ -19717,10 +20061,10 @@
          "type": "Button",
          "data": {
           "version": 2,
-          "onImage": "sk_key_helppage_3_307x50_on.png",
-          "offImage": "sk_key_helppage_3_307x50_off.png",
+          "onImage": "sk_key_helppage_3_244x50_on.png",
+          "offImage": "sk_key_helppage_3_244x50_off.png",
           "buttonId": 3,
-          "numButtonsInGroup": 4,
+          "numButtonsInGroup": 5,
           "handleName": "Data",
           "gestureBehaviour": "Instant"
          }
@@ -19735,7 +20079,75 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 244 50",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skSeg_helppage_4_244x50",
+     "value": {
+      "version": 4,
+      "actions": [
+       {
+        "version": 2,
+        "onAction": "Mouse Down",
+        "handler": "Q-Link",
+        "handleName": "Data",
+        "additionalData": "",
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        }
+       }
+      ],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": false,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Button",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "sk_key_helppage_4_244x50_on.png",
+          "offImage": "sk_key_helppage_4_244x50_off.png",
+          "buttonId": 4,
+          "numButtonsInGroup": 5,
+          "handleName": "Data",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 244 50",
          "additionalInvalidatingHandles": []
         }
        }
@@ -42382,7 +42794,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295",
+          "IndexedEnabling/0/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -42412,7 +42824,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295",
+          "IndexedEnabling/0/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -42445,7 +42857,7 @@
          "boundsType": "Absolute",
          "bounds": "40 398 560 46",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295"
+          "IndexedEnabling/0/5/Parameter 295"
          ]
         }
        },
@@ -42477,7 +42889,7 @@
          "boundsType": "Absolute",
          "bounds": "680 398 560 46",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295"
+          "IndexedEnabling/0/5/Parameter 295"
          ]
         }
        },
@@ -42509,7 +42921,7 @@
          "boundsType": "Absolute",
          "bounds": "40 504 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295"
+          "IndexedEnabling/0/5/Parameter 295"
          ]
         }
        },
@@ -42541,7 +42953,7 @@
          "boundsType": "Absolute",
          "bounds": "324 504 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295",
+          "IndexedEnabling/0/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -42574,7 +42986,7 @@
          "boundsType": "Absolute",
          "bounds": "324 504 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295",
+          "IndexedEnabling/0/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -42607,7 +43019,7 @@
          "boundsType": "Absolute",
          "bounds": "680 504 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295"
+          "IndexedEnabling/0/5/Parameter 295"
          ]
         }
        },
@@ -42639,7 +43051,7 @@
          "boundsType": "Absolute",
          "bounds": "964 504 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/0/4/Parameter 295"
+          "IndexedEnabling/0/5/Parameter 295"
          ]
         }
        },
@@ -42668,7 +43080,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -42698,7 +43110,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -42731,7 +43143,7 @@
          "boundsType": "Absolute",
          "bounds": "40 126 560 46",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -42763,7 +43175,7 @@
          "boundsType": "Absolute",
          "bounds": "680 126 560 46",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -42795,7 +43207,7 @@
          "boundsType": "Absolute",
          "bounds": "40 222 560 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -42828,7 +43240,7 @@
          "boundsType": "Absolute",
          "bounds": "40 222 560 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -42861,7 +43273,7 @@
          "boundsType": "Absolute",
          "bounds": "40 328 276 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -42893,7 +43305,7 @@
          "boundsType": "Absolute",
          "bounds": "324 328 276 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -42925,7 +43337,7 @@
          "boundsType": "Absolute",
          "bounds": "40 432 128 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -42957,7 +43369,7 @@
          "boundsType": "Absolute",
          "bounds": "176 432 128 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -42989,7 +43401,7 @@
          "boundsType": "Absolute",
          "bounds": "330 432 131 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295"
+          "IndexedEnabling/1/5/Parameter 295"
          ]
         }
        },
@@ -43021,7 +43433,7 @@
          "boundsType": "Absolute",
          "bounds": "469 432 131 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43054,7 +43466,7 @@
          "boundsType": "Absolute",
          "bounds": "469 432 131 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43087,7 +43499,7 @@
          "boundsType": "Absolute",
          "bounds": "680 222 560 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43120,7 +43532,7 @@
          "boundsType": "Absolute",
          "bounds": "680 222 560 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43153,7 +43565,7 @@
          "boundsType": "Absolute",
          "bounds": "680 326 560 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43186,7 +43598,7 @@
          "boundsType": "Absolute",
          "bounds": "680 326 560 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43219,7 +43631,7 @@
          "boundsType": "Absolute",
          "bounds": "680 502 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43252,7 +43664,7 @@
          "boundsType": "Absolute",
          "bounds": "680 502 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43285,7 +43697,7 @@
          "boundsType": "Absolute",
          "bounds": "964 502 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43318,7 +43730,7 @@
          "boundsType": "Absolute",
          "bounds": "964 502 276 72",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/1/4/Parameter 295",
+          "IndexedEnabling/1/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43348,7 +43760,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43378,7 +43790,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43411,7 +43823,7 @@
          "boundsType": "Absolute",
          "bounds": "40 122 560 48",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43443,7 +43855,7 @@
          "boundsType": "Absolute",
          "bounds": "40 170 560 48",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43475,7 +43887,7 @@
          "boundsType": "Absolute",
          "bounds": "40 220 560 44",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43507,7 +43919,7 @@
          "boundsType": "Absolute",
          "bounds": "40 282 560 64",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43540,7 +43952,7 @@
          "boundsType": "Absolute",
          "bounds": "40 282 560 64",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43573,7 +43985,7 @@
          "boundsType": "Absolute",
          "bounds": "40 356 200 76",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43606,7 +44018,7 @@
          "boundsType": "Absolute",
          "bounds": "40 356 200 76",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43639,7 +44051,7 @@
          "boundsType": "Absolute",
          "bounds": "256 356 344 76",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43672,7 +44084,7 @@
          "boundsType": "Absolute",
          "bounds": "256 356 344 76",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43705,7 +44117,7 @@
          "boundsType": "Absolute",
          "bounds": "40 442 200 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43738,7 +44150,7 @@
          "boundsType": "Absolute",
          "bounds": "40 442 200 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43771,7 +44183,7 @@
          "boundsType": "Absolute",
          "bounds": "256 442 168 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -43804,7 +44216,7 @@
          "boundsType": "Absolute",
          "bounds": "256 442 168 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295",
+          "IndexedEnabling/2/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -43837,7 +44249,7 @@
          "boundsType": "Absolute",
          "bounds": "432 442 168 60",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43869,7 +44281,7 @@
          "boundsType": "Absolute",
          "bounds": "40 510 560 32",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43901,7 +44313,7 @@
          "boundsType": "Absolute",
          "bounds": "40 542 560 32",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43933,7 +44345,7 @@
          "boundsType": "Absolute",
          "bounds": "672 126 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43965,7 +44377,7 @@
          "boundsType": "Absolute",
          "bounds": "672 164 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -43997,7 +44409,7 @@
          "boundsType": "Absolute",
          "bounds": "672 202 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44029,7 +44441,7 @@
          "boundsType": "Absolute",
          "bounds": "672 240 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44061,7 +44473,7 @@
          "boundsType": "Absolute",
          "bounds": "672 278 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44093,7 +44505,7 @@
          "boundsType": "Absolute",
          "bounds": "672 316 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44125,7 +44537,7 @@
          "boundsType": "Absolute",
          "bounds": "672 354 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44157,7 +44569,7 @@
          "boundsType": "Absolute",
          "bounds": "672 392 570 34",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44189,7 +44601,7 @@
          "boundsType": "Absolute",
          "bounds": "672 462 570 40",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44221,7 +44633,7 @@
          "boundsType": "Absolute",
          "bounds": "672 510 570 40",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/2/4/Parameter 295"
+          "IndexedEnabling/2/5/Parameter 295"
          ]
         }
        },
@@ -44250,7 +44662,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -44280,7 +44692,7 @@
          "boundsType": "Absolute",
          "bounds": "0 0 1280 628",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -44313,7 +44725,7 @@
          "boundsType": "Absolute",
          "bounds": "40 120 560 58",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -44346,7 +44758,7 @@
          "boundsType": "Absolute",
          "bounds": "40 120 560 58",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -44379,7 +44791,7 @@
          "boundsType": "Absolute",
          "bounds": "40 190 560 46",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295"
+          "IndexedEnabling/3/5/Parameter 295"
          ]
         }
        },
@@ -44411,7 +44823,7 @@
          "boundsType": "Absolute",
          "bounds": "40 402 340 66",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -44444,7 +44856,7 @@
          "boundsType": "Absolute",
          "bounds": "40 402 340 66",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -44477,7 +44889,7 @@
          "boundsType": "Absolute",
          "bounds": "392 402 208 66",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/0/2/Parameter 253"
          ]
         }
@@ -44510,7 +44922,7 @@
          "boundsType": "Absolute",
          "bounds": "392 402 208 66",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295",
+          "IndexedEnabling/3/5/Parameter 295",
           "IndexedEnabling/1/2/Parameter 253"
          ]
         }
@@ -44543,7 +44955,4098 @@
          "boundsType": "Absolute",
          "bounds": "40 520 560 46",
          "additionalInvalidatingHandles": [
-          "IndexedEnabling/3/4/Parameter 295"
+          "IndexedEnabling/3/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "help4",
+         "type": "Image",
+         "data": {
+          "version": 2,
+          "imageType": "Regular",
+          "colour": "0",
+          "image": "sk_bg_help4.png"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 1280 628",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295",
+          "IndexedEnabling/0/2/Parameter 253"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "help4_en",
+         "type": "Image",
+         "data": {
+          "version": 2,
+          "imageType": "Regular",
+          "colour": "0",
+          "image": "sk_bg_help4_en.png"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 1280 628",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295",
+          "IndexedEnabling/1/2/Parameter 253"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "qrpaper",
+         "type": "Image",
+         "data": {
+          "version": 2,
+          "imageType": "Regular",
+          "colour": "0",
+          "image": "sk_qrpaper.png"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "139 128 363 363",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 459"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 460"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 461"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 462"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 463"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 464"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 465"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 466"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 164 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 467"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 468"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 469"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 470"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 471"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 472"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 473"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 474"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 184 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 475"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 476"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 477"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 478"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 479"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 480"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 481"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 482"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 204 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 483"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 484"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 485"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 486"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 487"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 488"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 489"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 490"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 224 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 491"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 492"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 493"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 494"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 495"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 496"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 497"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 498"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 244 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 499"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 500"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 501"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 502"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 503"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 504"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 505"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 506"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 264 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 507"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 508"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 509"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 510"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 511"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 512"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 513"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 514"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 284 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 515"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 516"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 517"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 518"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 519"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 520"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 521"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 522"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 304 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 523"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 524"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 525"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 526"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 527"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 528"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 529"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 530"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 324 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 531"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 532"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 533"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 534"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 535"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 536"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 537"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 538"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 344 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 539"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 540"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 541"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 542"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 543"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 544"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 545"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 546"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 364 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 547"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 548"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 549"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 550"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 551"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 552"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 553"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 554"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 384 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 555"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 556"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 557"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 558"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 559"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 560"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 561"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 562"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 404 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 563"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 564"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 565"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 566"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 567"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 568"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 569"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 570"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 424 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 571"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "175 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 572"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "215 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 573"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "255 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 574"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "295 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 575"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "335 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 576"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "375 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 577"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "415 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skQr",
+         "type": "skQr",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 578"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "455 444 40 20",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skHPhA",
+         "type": "skHPhA",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 457"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "680 126 560 52",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skHPhC",
+         "type": "skHPhC",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 458"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "680 192 560 52",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "phone",
+         "type": "skTg_phone_560x64",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 455"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "680 264 560 64",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295",
+          "IndexedEnabling/0/2/Parameter 253"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "phone_en",
+         "type": "skTg_phone_560x64_EN",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 455"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "680 264 560 64",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295",
+          "IndexedEnabling/1/2/Parameter 253"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "skHPhI",
+         "type": "skHPhI",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 456"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "680 348 560 52",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/4/5/Parameter 295"
          ]
         }
        },
@@ -44552,7 +49055,7 @@
         "componentData": {
          "version": 1,
          "name": "SCRATCHEN",
-         "type": "skSeg_helppage_0_307x50",
+         "type": "skSeg_helppage_0_244x50",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44573,7 +49076,7 @@
          "showWhenDataModelInvalid": "Hide",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "14 8 307 50",
+         "bounds": "14 8 244 50",
          "additionalInvalidatingHandles": [
           "IndexedEnabling/0/2/Parameter 253"
          ]
@@ -44584,7 +49087,7 @@
         "componentData": {
          "version": 1,
          "name": "SCRATCHEN_en",
-         "type": "skSeg_helppage_0_307x50_EN",
+         "type": "skSeg_helppage_0_244x50_EN",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44605,7 +49108,7 @@
          "showWhenDataModelInvalid": "Hide",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "14 8 307 50",
+         "bounds": "14 8 244 50",
          "additionalInvalidatingHandles": [
           "IndexedEnabling/1/2/Parameter 253"
          ]
@@ -44616,7 +49119,7 @@
         "componentData": {
          "version": 1,
          "name": "SC6000M",
-         "type": "skSeg_helppage_1_307x50",
+         "type": "skSeg_helppage_1_244x50",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44637,7 +49140,7 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "329 8 307 50",
+         "bounds": "266 8 244 50",
          "additionalInvalidatingHandles": []
         }
        },
@@ -44646,7 +49149,7 @@
         "componentData": {
          "version": 1,
          "name": "MIDI-HELFER",
-         "type": "skSeg_helppage_2_307x50",
+         "type": "skSeg_helppage_2_244x50",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44667,7 +49170,7 @@
          "showWhenDataModelInvalid": "Hide",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "644 8 307 50",
+         "bounds": "518 8 244 50",
          "additionalInvalidatingHandles": [
           "IndexedEnabling/0/2/Parameter 253"
          ]
@@ -44678,7 +49181,7 @@
         "componentData": {
          "version": 1,
          "name": "MIDI-HELFER_en",
-         "type": "skSeg_helppage_2_307x50_EN",
+         "type": "skSeg_helppage_2_244x50_EN",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44699,7 +49202,7 @@
          "showWhenDataModelInvalid": "Hide",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "644 8 307 50",
+         "bounds": "518 8 244 50",
          "additionalInvalidatingHandles": [
           "IndexedEnabling/1/2/Parameter 253"
          ]
@@ -44710,7 +49213,7 @@
         "componentData": {
          "version": 1,
          "name": "MIDI-AUFNAHME",
-         "type": "skSeg_helppage_3_307x50",
+         "type": "skSeg_helppage_3_244x50",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44731,7 +49234,7 @@
          "showWhenDataModelInvalid": "Hide",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "959 8 307 50",
+         "bounds": "770 8 244 50",
          "additionalInvalidatingHandles": [
           "IndexedEnabling/0/2/Parameter 253"
          ]
@@ -44742,7 +49245,7 @@
         "componentData": {
          "version": 1,
          "name": "MIDI-AUFNAHME_en",
-         "type": "skSeg_helppage_3_307x50_EN",
+         "type": "skSeg_helppage_3_244x50_EN",
          "data": {
           "version": 1,
           "handleName": "Data"
@@ -44763,7 +49266,71 @@
          "showWhenDataModelInvalid": "Hide",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "959 8 307 50",
+         "bounds": "770 8 244 50",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/1/2/Parameter 253"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "HANDY",
+         "type": "skSeg_helppage_4_244x50",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 295"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "1022 8 244 50",
+         "additionalInvalidatingHandles": [
+          "IndexedEnabling/0/2/Parameter 253"
+         ]
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "HANDY_en",
+         "type": "skSeg_helppage_4_244x50_EN",
+         "data": {
+          "version": 1,
+          "handleName": "Data"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": [
+          {
+           "key": "Data",
+           "value": "Parameter 295"
+          }
+         ]
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "1022 8 244 50",
          "additionalInvalidatingHandles": [
           "IndexedEnabling/1/2/Parameter 253"
          ]
@@ -49179,7 +53746,103 @@
      }
     },
     {
-     "key": "skSeg_helppage_0_307x50_EN",
+     "key": "skTg_phone_560x64_EN",
+     "value": {
+      "version": 4,
+      "actions": [
+       {
+        "version": 2,
+        "onAction": "Enter Pressed",
+        "handler": "Toggle Switch",
+        "handleName": "Data",
+        "additionalData": "",
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        }
+       }
+      ],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": false,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Focus",
+         "type": "Focus",
+         "data": {
+          "version": 1,
+          "backgroundColour": "00000000",
+          "outlineColour": "00000000",
+          "backgroundInset": 2.0,
+          "outlineThickness": 0.0
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "WhenFocussed",
+         "boundsType": "Absolute",
+         "bounds": "0 0 560 64",
+         "additionalInvalidatingHandles": []
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Button",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "sk_key_phone_560x64_on_en.png",
+          "offImage": "sk_key_phone_560x64_off_en.png",
+          "buttonId": 1,
+          "numButtonsInGroup": 1,
+          "handleName": "Data",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 560 64",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skSeg_helppage_0_244x50_EN",
      "value": {
       "version": 4,
       "actions": [
@@ -49221,10 +53884,10 @@
          "type": "Button",
          "data": {
           "version": 2,
-          "onImage": "sk_key_helppage_0_307x50_on_en.png",
-          "offImage": "sk_key_helppage_0_307x50_off_en.png",
+          "onImage": "sk_key_helppage_0_244x50_on_en.png",
+          "offImage": "sk_key_helppage_0_244x50_off_en.png",
           "buttonId": 0,
-          "numButtonsInGroup": 4,
+          "numButtonsInGroup": 5,
           "handleName": "Data",
           "gestureBehaviour": "Instant"
          }
@@ -49239,7 +53902,7 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 244 50",
          "additionalInvalidatingHandles": []
         }
        }
@@ -49247,7 +53910,7 @@
      }
     },
     {
-     "key": "skSeg_helppage_2_307x50_EN",
+     "key": "skSeg_helppage_2_244x50_EN",
      "value": {
       "version": 4,
       "actions": [
@@ -49289,10 +53952,10 @@
          "type": "Button",
          "data": {
           "version": 2,
-          "onImage": "sk_key_helppage_2_307x50_on_en.png",
-          "offImage": "sk_key_helppage_2_307x50_off_en.png",
+          "onImage": "sk_key_helppage_2_244x50_on_en.png",
+          "offImage": "sk_key_helppage_2_244x50_off_en.png",
           "buttonId": 2,
-          "numButtonsInGroup": 4,
+          "numButtonsInGroup": 5,
           "handleName": "Data",
           "gestureBehaviour": "Instant"
          }
@@ -49307,7 +53970,7 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 244 50",
          "additionalInvalidatingHandles": []
         }
        }
@@ -49315,7 +53978,7 @@
      }
     },
     {
-     "key": "skSeg_helppage_3_307x50_EN",
+     "key": "skSeg_helppage_3_244x50_EN",
      "value": {
       "version": 4,
       "actions": [
@@ -49357,10 +54020,10 @@
          "type": "Button",
          "data": {
           "version": 2,
-          "onImage": "sk_key_helppage_3_307x50_on_en.png",
-          "offImage": "sk_key_helppage_3_307x50_off_en.png",
+          "onImage": "sk_key_helppage_3_244x50_on_en.png",
+          "offImage": "sk_key_helppage_3_244x50_off_en.png",
           "buttonId": 3,
-          "numButtonsInGroup": 4,
+          "numButtonsInGroup": 5,
           "handleName": "Data",
           "gestureBehaviour": "Instant"
          }
@@ -49375,7 +54038,75 @@
          "showWhenDataModelInvalid": "Show",
          "whenVisible": "Always",
          "boundsType": "Absolute",
-         "bounds": "0 0 307 50",
+         "bounds": "0 0 244 50",
+         "additionalInvalidatingHandles": []
+        }
+       }
+      ]
+     }
+    },
+    {
+     "key": "skSeg_helppage_4_244x50_EN",
+     "value": {
+      "version": 4,
+      "actions": [
+       {
+        "version": 2,
+        "onAction": "Mouse Down",
+        "handler": "Q-Link",
+        "handleName": "Data",
+        "additionalData": "",
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        }
+       }
+      ],
+      "backgroundData": {
+       "version": 1,
+       "focussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       },
+       "unfocussed": {
+        "version": 1,
+        "colour": "0",
+        "image": ""
+       }
+      },
+      "ignoreMousePresses": false,
+      "disableCoarseDataWheel": false,
+      "repeats": 1,
+      "hideQLinkBounds": true,
+      "componentsData": [
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "Button",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "sk_key_helppage_4_244x50_on_en.png",
+          "offImage": "sk_key_helppage_4_244x50_off_en.png",
+          "buttonId": 4,
+          "numButtonsInGroup": 5,
+          "handleName": "Data",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 2,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Show",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "0 0 244 50",
          "additionalInvalidatingHandles": []
         }
        }

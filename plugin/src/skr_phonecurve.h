@@ -21,7 +21,8 @@ enum PhoneKind
 {
     kPhDown = 10, kPhMove = 11, kPhUp = 12,                 // the hand
     kPhFade = 13, kPhFadeJump = 14, kPhCut = 15,            // crossfader (glides / jumps), CUT (1 = on)
-    kPhFire = 20, kPhCue, kPhSetCue, kPhPlay, kPhReverse, kPhSlip, kPhDeck, kPhSpeed, kPhStyle   // keys: at once
+    kPhFire = 20, kPhCue, kPhSetCue, kPhPlay, kPhReverse, kPhSlip, kPhDeck, kPhSpeed, kPhStyle,  // keys: at once
+    kPhSet = 40                                             // a parameter: v = index, t = value
 };
 
 template <int N> struct PhoneFifo                            // audio thread's own queue

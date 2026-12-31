@@ -13,7 +13,8 @@
     std::string selPath_, prevSpec_, brHelp_ = "SOUND ANTIPPEN = HOEREN", edTxt_[4];
     std::map<std::string, int> topMemo_;
     std::atomic<int> rowTop_{0}, prevGen_{0};
-    std::atomic<int> deskFinger_{-1}, deskScroll_{0};    // desktop: the mouse button (1 / 0), wheel rows
+    std::atomic<int> deskFinger_{0}, deskScroll_{0};     // the mouse (desktop) or a finger on the phone: down 1 / 0; wheel rows
+    std::atomic<bool> deskStart_{false};                 // ... it has just come down
     std::atomic<float> prevSec_{-1.0f}, deckSec_{-1.0f}; // where it sounds: preview, record of the active deck (seconds)
     double prevBase_ = 0.0;                              // reporter: where in the song the preview began
     std::mutex edMutex_;
@@ -104,7 +105,7 @@
     // ---- reporter ----
     // the touch field covers the list and the pads: 1236 x 500, the rows 62 apart, the pads at the right (tools/ui32.py)
     static constexpr float kFw = 1236.0f, kFh = 500.0f, kRowP = 62.0f, kListW = 618.0f, kArrowX = 540.0f, kPadX = 700.0f, kPadY = 58.0f, kPadPX = 134.0f, kPadPY = 128.0f, kPadW = 126.0f, kPadH = 120.0f;
-    struct Gest { bool on = false, known = false; int mode = 0, idle = 0, age = 0, row = -1, pad = -1, hover = -1; float x0 = 0, y0 = 0, x = 0, y = 0, lastY = 0, acc = 0, vel = 0; std::string path, name; };
+    struct Gest { bool on = false, known = false, desk = false; int mode = 0, idle = 0, age = 0, row = -1, pad = -1, hover = -1; float x0 = 0, y0 = 0, x = 0, y = 0, lastY = 0, acc = 0, vel = 0; std::string path, name; };
     Gest ge_, gd_;                                       // browser field, editor field
     int brQuiet_ = 0, edQuiet_ = 0, tapTick_ = -1000, tapRow_ = -1, helpHold_ = 0;
     float rowVel_ = 0.0f, rowAcc_ = 0.0f, lastBrPos_ = -1.0f;
@@ -305,7 +306,8 @@
     {
         const float x = getNormalised(px), y = getNormalised(py);
         const bool there = x > 0.0005f || y > 0.0005f;
-        const bool desk = deskFinger_.load() >= 0, real = desk || touch_.ok();
+        if (!g.on) g.desk = deskFinger_.load() == 1 || (there && deskStart_.exchange(false));
+        const bool desk = g.desk, real = desk || touch_.ok();
         const bool down = desk ? deskFinger_.load() == 1 : touch_.ok() && touch_.count() > 0;
         auto rest = [&] { setNormalised(px, 0.0f); setNormalised(py, 0.0f); notify(px); notify(py); };
         if (quiet > 0) { --quiet; if (there && !down) rest(); if (there && down) quiet = 0; else return false; }
@@ -313,6 +315,7 @@
         if (!g.on)
         {
             if (!there) return false;
+            deskStart_.store(false);
             g.on = true; g.known = false; g.age = 0; g.idle = 0; g.x0 = g.x = X; g.y0 = g.y = Y;
             if (down) g.known = true;
             return false;

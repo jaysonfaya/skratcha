@@ -935,7 +935,7 @@ def main():
     # ================= HILFE: scratching without a controller / SC6000M + calibration / MIDI helper =================
     help_ = Tab("HILFE", save(Image.new("RGB", (W, H), (14, 14, 15)), "sk_bg_black.png"))
     def help_is(i):
-        return "IndexedEnabling/%d/4/Parameter %d" % (i, P["Help Page"])
+        return "IndexedEnabling/%d/5/Parameter %d" % (i, P["Help Page"])
     pages = []
     def help_page(i, panels, wells, items):
         bg = V.flat_bg(panels, wells, items)
@@ -1035,12 +1035,38 @@ def main():
     toggle(help_, hp3, "Take Save", "takesave", "TAKE SPEICHERN", 40, 402, 340, 66, "silver", H3, momentary=True)
     toggle(help_, hp3, "Take Clear", "takeclear", "LOESCHEN", 392, 402, 208, 66, "dark", H3, momentary=True)
     htxt("skHTakeF", "Take File", 40, 520, 560, 46, 19, "ffffb52e", 3)
+    # ---- page 5: the phone web app ----
+    QX, QY = 175, 164                                    # the code: 29 x 29 squares of 10 px, drawn in blocks of 4 x 2
+    def h4(S):
+        fT, fB, fM = font(F_BOLD, big * S), font(F_BOLD, mid * S), font(F_MED, mid * S)
+        it = [(40 * S, 84 * S, "MIT DEM HANDY SCRATCHEN", fT, "la", S), (680 * S, 84 * S, "ODER ADRESSE EINTIPPEN", fT, "la", S),
+              (320 * S, 520 * S, "MIT DER HANDY-KAMERA SCANNEN", fB, "mm", 0), (320 * S, 556 * S, "HANDY UND MPC IM SELBEN WLAN", fM, "mm", 0)]
+        for k, t in enumerate(["DIE WEB-APP ZEIGT DIESEN BILDSCHIRM: PLATTE,", "CUT, CROSSFADER, PADS, BROWSER, ALLES.", "ES IST DIESELBE APP WIE AM PC. UMSCHALTEN:", "IN DER APP UNTEN RECHTS AUF PC / MPC TIPPEN."]):
+            it.append((680 * S, (440 + k * 34) * S, t, fM, "la", 0))
+        return it
+    hp4 = help_page(4, [((14, 66, 626, 614), ""), ((640, 66, 1266, 614), "")], [(676, 124, 1244, 180), (676, 190, 1244, 246), (676, 346, 1244, 402)], h4)
+    ImageDraw.Draw(hp4).rounded_rectangle([QX - 36, QY - 36, QX + 326, QY + 326], 12, fill=(255, 255, 255))
+    help_.image("qrpaper", save(hp4.crop((QX - 36, QY - 36, QX + 327, QY + 327)), "sk_qrpaper.png"), QX - 36, QY - 36, 363, 363); cond(help_, help_is(4))
+    blocks = []
+    for v in range(256):
+        im = Image.new("RGB", (40, 20), (255, 255, 255)); d_ = ImageDraw.Draw(im)
+        for k in range(8):
+            if v >> k & 1: d_.rectangle([(k & 3) * 10, (k >> 2) * 10, (k & 3) * 10 + 9, (k >> 2) * 10 + 9], fill=(0, 0, 0))
+        blocks.append(im.convert("RGBA"))
+    qfn = save(strip_of(blocks), "sk_qr_f256.png")
+    for q in range(120): disp(help_, "skQr", qfn, 256, "QR %d" % (q + 1), QX + q % 8 * 40, QY + q // 8 * 20, 40, 20, (help_is(4),))
+    H4 = (help_is(4),)
+    htxt("skHPhA", "Phone Address", 680, 126, 560, 52, 38, "ffffffff", 4)
+    htxt("skHPhC", "Phone Code", 680, 192, 560, 52, 38, "ffffffff", 4)
+    toggle(help_, hp4, "Phone", "phone", "HANDY", 680, 264, 560, 64, "silver", H4, on_prev=True)
+    htxt("skHPhI", "Phone Info", 680, 348, 560, 52, 26, "ffffb52e", 4)
+    pages.append(hp4) if hp4 not in pages else None
     # the page keys stand above all pages
-    segments(help_, pages, "Help Page", ["SCRATCHEN", "SC6000M", "MIDI-HELFER", "MIDI-AUFNAHME"], 14, 8, 307, 50, gap=8, style="silver")
+    segments(help_, pages, "Help Page", ["SCRATCHEN", "SC6000M", "MIDI-HELFER", "MIDI-AUFNAHME", "HANDY"], 14, 8, 244, 50, gap=8, style="silver")
     for i, (pg, lines) in enumerate(zip(pages, [[(320, 421, "TOUCH OK - KEIN FINGER"), (960, 421, "STRIP: PITCH BEND - LOSGELASSEN")],
                                                [(320, 149, "SC6000M VERBUNDEN"), (960, 149, "MOTOR 33.3 U/MIN: TEMPO EXAKT")],
                                                [(320, 242, "NOCH 6 S, DANN WEITER"), (957, 482, "MSG 1240  88/S")],
-                                               [(320, 213, "SPUR HOERT MIT: 214")]])):
+                                               [(320, 213, "SPUR HOERT MIT: 214")], [(960, 152, "192.168.1.42:8390"), (960, 218, "CODE 482913"), (960, 374, "WARTET AUF DAS HANDY")]])):
         for x_, y_, t_ in lines:
             ImageDraw.Draw(pg).text((x_, y_), t_, font=font(F_TIT, 19), fill=AMBER, anchor="mm")
         pg.convert("RGB").save(os.path.join(PREV, "preview_help%d.png" % i))

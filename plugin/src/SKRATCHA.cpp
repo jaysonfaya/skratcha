@@ -52,10 +52,13 @@
 #if defined(SKR_DESKTOP)
 #include "skr_seq_desktop.h"   // SC6000M through the shell's MIDI ports (juce::MidiInput/MidiOutput)
 #include "skr_desktop.h"
-#include "skr_phonecurve.h"      // the finger on the phone web app
 #else
 #include "skr_seq.h"
+#include "skr_phone_impl.h"      // the phone web app's server (desktop: the shell runs it)
+#include "skr_phone_link.h"
+#include "skr_qr.h"
 #endif
+#include "skr_phonecurve.h"      // the finger on the phone web app
 #include "skr_lang.h"
 
 #include <algorithm>
@@ -86,10 +89,11 @@
 
 #if defined(SKR_DESKTOP)
 #define SKR_FOPEN skrdesk::u8fopen   // UTF-8 paths on Windows too
-#define SKR_RENDER renderPhone
+#define SKR_DESK_OVERRIDE override
 #else
-#define SKR_RENDER render
+#define SKR_DESK_OVERRIDE
 #endif
+#define SKR_RENDER renderPhone
 #ifndef SKR_FOPEN
 #define SKR_FOPEN std::fopen
 #endif
@@ -225,6 +229,8 @@ public:
         kEdit, kEdX, kEdY, kEdCol, kEdName = kEdCol + 100, kEdT1, kEdT2, kEdT3,
         kEdZoom, kEdNudge, kEdAll, kEdSnap, kEdPlay,
         kHostPlay, kTrackMute,
+        // ---- 3.3: the phone web app on the MPC ----
+        kPhone, kPhoneInfo, kPhoneAddr, kPhoneCode, kQr, kQrEnd = kQr + 119,
         kNumParams
     };
 
@@ -237,7 +243,7 @@ public:
         i.name = "SKRATCHA";
         i.vendor = "JJ DA PLUG";
         i.uniqueId = MPC_FOURCC('J', 'J', 's', 'K');   // == "uid" in plugin.json
-        i.version = 3200;
+        i.version = 3300;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -458,7 +464,7 @@ public:
         addParam(fixed(choiceParam("stripin", "Strip Input", {"AUTO", "NOTE STRUM"}, 0)));
         addParam(fixed(boolParam("recal", "Recalibrate", false)));
         text("touchinfo", "Touch Info"); text("stripinfo", "Strip Info"); text("scinfo", "Controller Info");
-        addParam(fixed(choiceParam("helppage", "Help Page", {"SCRATCHEN", "SC6000M", "MIDI-HELFER", "MIDI-AUFNAHME"}, 0)));
+        addParam(fixed(choiceParam("helppage", "Help Page", {"SCRATCHEN", "SC6000M", "MIDI-HELFER", "MIDI-AUFNAHME", "HANDY"}, 0)));
         addParam(fixed(boolParam("takesend", "Midi Record", true)));
         addParam(fixed(boolParam("takesave", "Take Save", false)));
         addParam(fixed(boolParam("takeclear", "Take Clear", false)));
@@ -487,6 +493,9 @@ public:
         addParam(fixed(boolParam("edplay", "Edit Play", false)));
         addParam(fixed(boolParam("hostplay", "MPC Start Stop", true)));
         addParam(fixed(boolParam("trackmute", "Track Mute", true)));
+        addParam(fixed(boolParam("phone", "Phone", true)));
+        text("phinfo", "Phone Info"); text("phaddr", "Phone Address"); text("phcode", "Phone Code");
+        for (int q = 0; q < 120; ++q) addParam(fixed(intParam(("qr" + std::to_string(q)).c_str(), ("QR " + std::to_string(q + 1)).c_str(), 0, 255, 0)));
         if (numParams() != kNumParams) mpc::log("SKRATCHA: parameter count mismatch %d %d", numParams(), (int)kNumParams);
 
         deckP_[0] = {kPlay, kSpeed, kPitch, kPitchRange, kStart, kBrake, kFader, kReverse, kLoop, kAngle, kCutLed, kStrobe, kASlot, kAStyle, kAVol, kAName, kANames};
@@ -516,6 +525,9 @@ public:
     {
         stopThread_.store(true);
         if (worker_.joinable()) worker_.join();
+#if !defined(SKR_DESKTOP)
+        phLink_.reset();                      // its threads use the engine
+#endif
         if (loader_.joinable()) loader_.join();
         if (scanner_.joinable()) scanner_.join();
         if (motor_.joinable()) motor_.join();
@@ -595,9 +607,7 @@ public:
         stripCount_ = 0; strumRun_ = false; noteOff_ = 0;
         cutHeld_ = false; setCueHeld_ = false; padHold_ = false; releasePending_ = 0;
         for (Deck& D : deck_) { D.handActive = false; D.handVel = D.vel; }
-#if defined(SKR_DESKTOP)
         phoneHand_ = false; phHands_.clear(); phFades_.clear(); phFadeLen_ = 0.0;
-#endif
         takeReset();
         levelGain_ = mpc::dsp::dbToGain(get(kLevel));
         activeDeck_ = mpc::clamp(getInt(kDeck), 0, 1);
@@ -619,8 +629,8 @@ public:
         syncMirrors(false);
         liveBlock(ctx.numFrames);
         midiMonOn_ = diagOn(kMidiMon);
-#if defined(SKR_DESKTOP)
         phoneBlock(ctx.numFrames);
+#if defined(SKR_DESKTOP)
         // the mouse on the screen's record: a hand that holds it still until the button is released
         {
             const int mh = mouseHoldReq_.exchange(0, std::memory_order_acquire);
@@ -965,9 +975,8 @@ public:
 
     void markDirty(int index) { dirty_[index >> 6].fetch_or(1ull << (index & 63)); }
 
-#if defined(SKR_DESKTOP)
-    // desktop screen: 0/1 = record turns of deck A/B (exact, every audio block), 2 = active deck
-    double desktopValue(int what) override
+    // desktop screen and phone: 0/1 = record turns of deck A/B (exact, every audio block), 2 = active deck
+    double desktopValue(int what) SKR_DESK_OVERRIDE
     {
         if (what == 0 || what == 1) return liveRevs_[what].load(std::memory_order_relaxed);
         if (what == 2) return (double)liveActive_.load(std::memory_order_relaxed);
@@ -978,14 +987,16 @@ public:
     // 3 = the "Platter" value (degrees) / 4 = the "Scratch" value (percent) has just been set by the host or the
     //     screen (a touch on the MPC's touchscreen through MPC 2, the mouse): stamped with its arrival time, it is
     //     played at its own place in the audio, gliding over the measured gap between touches (no steps)
-    void desktopCommand(int what, double value) override
+    void desktopCommand(int what, double value) SKR_DESK_OVERRIDE
     {
-        if (what == 1) mouseHoldReq_.store(value > 0.5 ? 1 : 2, std::memory_order_release);
-        else if (what == 8) deskScroll_.fetch_add((int)std::lround(value));
-        else if (what == 9) deskFinger_.store(value > 0.5 ? 1 : 0, std::memory_order_release);
+        if (what == 8) deskScroll_.fetch_add((int)std::lround(value));
+        else if (what == 9) { if (value > 0.5) deskStart_.store(true); deskFinger_.store(value > 0.5 ? 1 : 0, std::memory_order_release); }
+#if defined(SKR_DESKTOP)
+        else if (what == 1) mouseHoldReq_.store(value > 0.5 ? 1 : 2, std::memory_order_release);
         else if (what == 3 || what == 4) desktopTouch(what, value, skrdesk::steadyNs());
+#endif
     }
-    void desktopPhone(int kind, double value, double playNs) override
+    void desktopPhone(int kind, double value, double playNs) SKR_DESK_OVERRIDE
     {
         const uint32_t w = phW_.load(std::memory_order_relaxed);
         if (w - phR_.load(std::memory_order_acquire) >= kPhN) return;
@@ -993,7 +1004,7 @@ public:
         e.kind = kind; e.v = value; e.t = playNs;
         phW_.store(w + 1, std::memory_order_release);
     }
-    std::string desktopText(int what) override
+    std::string desktopText(int what) SKR_DESK_OVERRIDE
     {
         if (what < 0 || what >= 2 * kSlots) return std::string();
         std::lock_guard<std::mutex> lk(textMutex_);
@@ -1054,6 +1065,7 @@ public:
             case skrdesk::kPhSpeed:   setFromAudio(P.speed, getInt(P.speed) == 1 ? 0.0f : 1.0f); break;
             case skrdesk::kPhSlip:    setFromAudio(kSlip, getBool(kSlip) ? 0.0f : 1.0f); break;
             case skrdesk::kPhStyle:   setFromAudio(P.style, (float)mpc::clamp((int)e.v, 0, kNumStyles - 1)); break;
+            case skrdesk::kPhSet:     { const int i = (int)e.v; if (i >= 0 && i < numParams()) setFromAudio(i, param(i).toPlain((float)e.t)); break; }
             case skrdesk::kPhDeck:    if ((int)e.v != d) setFromAudio(kDeck, e.v > 0.5 ? 1.0f : 0.0f); break;
             default: break;
         }
@@ -1134,6 +1146,7 @@ public:
         }
     }
 
+#if defined(SKR_DESKTOP)
     // one producer at a time (the shell serialises its calls)
     void desktopTouch(int kind, double value, uint64_t ns) override
     {
@@ -1194,6 +1207,9 @@ public:
         if (index == kMidiFile) { out = midiFile_; return true; }
         if (index == kPlatInfo) { out = platInfo_; return true; }
         if (index == kPlatSpeed) { out = platSpeed_; return true; }
+        if (index == kPhoneInfo) { out = phInfo_; return true; }
+        if (index == kPhoneAddr) { out = phAddr_; return true; }
+        if (index == kPhoneCode) { out = phCode_; return true; }
         if (index == kTouchInfo) { out = touchInfo_; return true; }
         if (index == kStripInfo) { out = stripInfo_; return true; }
         if (index == kScInfo) { out = scInfo_; return true; }
@@ -1442,9 +1458,7 @@ private:
     };
 
     enum Source { kSrcNone = 0, kSrcPitchBend, kSrcModWheel, kSrcScratch, kSrcJog, kSrcPad, kSrcHelper, kSrcTouch, kSrcNotes, kSrcTake
-#if defined(SKR_DESKTOP)
                   , kSrcPhone
-#endif
     };
 
     // ---------------------------------------------------------------------------------------------------------
@@ -1653,9 +1667,7 @@ private:
             D.catchCoef = 1.0 - std::exp(-1.0 / std::max(1.0, catchBase * St.catchMul));
             double tau = std::max(8.0, tauBase * St.mass);
             if (scActive() && handSrc_ == kSrcJog) tau = std::max(8.0, 0.0012 * sr_);   // SC6000M platter: 1.2 ms
-#if defined(SKR_DESKTOP)
             if (phoneHand_ && d == activeDeck_) tau = std::max(8.0, 0.0008 * sr_);      // the phone's curve is smooth already
-#endif
             if (d == activeDeck_ && handSrc_ == kSrcTake) tau = std::max(8.0, skrtake::kTau * sr_);   // a take: its line is smooth already
             D.springK = 1.0 / (tau * tau);
             D.springD = 2.0 / tau;
@@ -1862,7 +1874,7 @@ private:
 #if defined(SKR_DESKTOP)
         if (D.handActive && !padHold_ && !mouseHold_ && handSrc_ != kSrcHelper && handSrc_ != kSrcPhone)
 #else
-        if (D.handActive && !padHold_ && handSrc_ != kSrcHelper)
+        if (D.handActive && !padHold_ && handSrc_ != kSrcHelper && handSrc_ != kSrcPhone)
 #endif
         {
             idleSamples_ += frames;
@@ -2026,7 +2038,6 @@ private:
         releasePending_ = 0;
     }
 
-#if defined(SKR_DESKTOP)
     // the record under the phone's finger, from where it is now
     void phoneGrab(Deck& D)
     {
@@ -2034,7 +2045,6 @@ private:
         D.rawTarget = D.handTarget = D.x; D.interpLeft = 0;
         phBase_ = D.x - phTurns_ * D.samplesPerRev; phSpr_ = D.samplesPerRev;
     }
-#endif
 
     void letGo(Deck& D)
     {
@@ -2670,6 +2680,7 @@ private:
     struct DirEntry { std::string name, path; int kind = 1; };    // kind 0 = up, 1 = folder, 2 = drive / root
 #include "skr_browser.inc"
 #include "skr_host.inc"
+#include "skr_handy.inc"
 
     // ---- scratches as MIDI ----
 #include "skr_take_engine.inc"
@@ -2694,14 +2705,12 @@ private:
         if (D.handActive)
         {
             if (D.interpLeft > 0) { D.handTarget += D.interpStep; if (--D.interpLeft == 0) D.handTarget = D.rawTarget; }
-#if defined(SKR_DESKTOP)
             if (phoneHand_ && handSrc_ == kSrcPhone && &D == &deck_[activeDeck_])
             {
                 if (D.samplesPerRev != phSpr_) { phBase_ = D.handTarget - phTurns_ * D.samplesPerRev; phSpr_ = D.samplesPerRev; }
                 phTurns_ = phCurve_.at(phNow_, phHands_); phNow_ += phNs_;
                 D.rawTarget = D.handTarget = phBase_ + phTurns_ * D.samplesPerRev;
             }
-#endif
             const double a = D.springK * (D.handTarget - D.x) - D.springD * D.handVel;
             D.handVel += a;
             if (D.handVel > kMaxSpeed) D.handVel = kMaxSpeed; else if (D.handVel < -kMaxSpeed) D.handVel = -kMaxSpeed;
@@ -3972,6 +3981,7 @@ private:
             { static thread_local int lastLang = -1; const int lg = getInt(kLang); if (lg != lastLang) { if (lastLang >= 0) for (int i = 0; i < kNumParams; ++i) if (i != kLang) notify(i); lastLang = lg; } }
 
             browserTick(tick, notify);
+            handyTick(tick, notify);
             if (fireOff_.exchange(false)) { set(kFireMode, 0.0f); notify(kFireMode); set(kSubFolders, 0.0f); notify(kSubFolders); }
             if (liveMuted_.load() != mutedShown) { mutedShown = liveMuted_.load(); bump(kCName); }
             if (getNormalised(kTakeSave) != lastTkSave) { lastTkSave = getNormalised(kTakeSave); takeSaveReq_.store(true); }
@@ -4219,7 +4229,6 @@ private:
     float lastAlign_ = 0.0f;
     uint64_t lastBlockNs_ = 0;
     std::atomic<float> calCps_{0.0f};                 // measured counts per second of the free-running motor
-#if defined(SKR_DESKTOP)
     static constexpr uint32_t kPhN = 1024;
     skrdesk::PhoneEvent phIn_[kPhN];                          // connection thread -> audio
     std::atomic<uint32_t> phW_{0}, phR_{0};
@@ -4228,6 +4237,7 @@ private:
     bool phoneHand_ = false;
     double phClock_ = 0.0, phLen_ = 0.0, phLead_ = 0.0, phT0_ = 0.0, phPrev_ = 0.0, phNs_ = 1.0e9 / 44100.0, phNow_ = 0.0;
     double phBase_ = 0.0, phSpr_ = 0.0, phTurns_ = 0.0, phFade_ = 0.0, phFadeT_ = 0.0, phFadeTo_ = 0.0, phFadeLen_ = 0.0;
+#if defined(SKR_DESKTOP)
     struct TouchRec { uint64_t ns = 0; float value = 0.0f; int kind = 0; };
     static constexpr uint32_t kTouchN = 512;
     TouchRec deskTouch_[kTouchN];

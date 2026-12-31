@@ -1,4 +1,4 @@
-# SKRATCHA 3.2.0 – zwei Scratch-Plattenspieler für die MPC
+# SKRATCHA 3.3.0 – zwei Scratch-Plattenspieler für die MPC
 
 Von **JJ DA PLUG**. Instrument-Plugin für die MPC Live III / XL (arm64) und die MPC Live / Live II / One (arm32), gebaut mit dem offiziellen MPC Plugin SDK.
 
@@ -101,6 +101,14 @@ Links eine Liste, rechts die 8 Pads. Mehr gibt es nicht zu lernen als: **antippe
 - Der ganze Song als Wellenform. **START und ENDE mit dem Finger schieben.** Mit EINRASTEN springt die Marke auf den nächsten Anschlag.
 - Auf die Wellenform tippen = ab dort hören. Daneben ziehen = verschieben, mit − / + zoomen, mit ◀ ▶ fein stellen.
 - GANZER SONG setzt alles zurück. Die Datei auf dem Laufwerk wird nie verändert. Start und Ende speichert das Projekt.
+
+## Mit dem HANDY scratchen (neu in 3.3)
+1. MPC und Handy ins selbe WLAN.
+2. HILFE → HANDY. Den QR-Code mit der Handy-Kamera scannen. Es ist von Anfang an eingeschaltet.
+3. Das Handy zeigt denselben Bildschirm wie die MPC, mit allen Ansichten und Looks. Platte, CUT und Crossfader gehen gleichzeitig.
+- Es ist dieselbe Web-App wie am PC (SKRATCHA Desktop ab 1.7). Unten rechts in der App schaltest du zwischen PC und MPC um. Beim ersten Mal fragt sie nach dem Code des anderen Geräts.
+- Als App: im Browser auf Teilen, dann „Zum Home-Bildschirm". Das Gerät, von dem du die Seite geladen hast, muss zum Öffnen an sein.
+- Nur Geräte im Heimnetz mit dem 6-stelligen Code kommen durch. Ausschalten: Taste HANDY auf derselben Seite.
 
 ## START / STOP und TRACK MUTE (neu in 3.2)
 - **Ein Sample-Pad startet die Platte nicht mehr.** Wer das alte Verhalten will: SETUP → PAD = PLAY.
